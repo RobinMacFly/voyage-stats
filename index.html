@@ -213,7 +213,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='45 (20 déc.)';
+const APPV='46 (20 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -389,10 +389,10 @@ function renderPanel(){
  const L=tab==='all'?legs():legs().filter(r=>r.type===tab);
  $('panel').innerHTML=addForm(tab==='all'?'leg':tab)+(L.length?`<ol class="list" data-sort="legs">${L.map((r,i)=>item(r,i)).join('')}</ol>`:'<div class="empty">Rien pour l\'instant</div>')+
   (tab==='all'&&L.length>1?`<div class="reo"><button type="button" data-reo="1" class="${reorder?'on':''}">${reorder?'Terminer':'Modifier l\'ordre des trajets'}</button>${reorder?'<span class="small">Glisse les lignes avec la poignée à droite</span>':''}</div>`:'')}
-// Bouton « copier pour Polarsteps » : met dans le presse-papiers « Livre 14 terminé pour Éléonore : Titre de Auteur → »
+// Bouton « copier pour Polarsteps » : met dans le presse-papiers « Livre 14 terminé pour Eléonore : Titre de Auteur → »
 const CPI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.2"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/></svg>';
 const CPB=(id,n)=>`<button type="button" class="cp" data-cp="${esc(id)}" data-n="${n}" aria-label="Copier le texte pour Polarsteps">${CPI}</button>`;
-function bookText(r,n){const who=r.reader==='robin'?'Robin':'Éléonore';return `Livre ${n} terminé pour ${who} : ${(r.title||'').trim()}${(r.author||'').trim()?' de '+r.author.trim():''} → `}
+function bookText(r,n){const who=r.reader==='robin'?'Robin':'Eléonore';return `Livre ${n} terminé pour ${who} : ${(r.title||'').trim()}${(r.author||'').trim()?' de '+r.author.trim():''} → `}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}}
 function renderBooks(){
  const L=of('livre'),key=r=>(r.title||'').trim().toLowerCase(),set=w=>new Set(L.filter(r=>r.reader===w).map(key));

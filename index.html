@@ -73,7 +73,7 @@ ol.list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;
 #books ol.list li{grid-template-columns:1.4em minmax(0,1fr) auto;gap:6px;min-height:68px;padding:8px 10px}
 #books ol.list li>span:last-child{display:flex;align-items:center;gap:4px}
 #books .t,#books .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.whos{display:flex;gap:3px;min-width:43px;justify-content:flex-end}#books .who{font-style:normal;width:20px;height:20px;border-radius:50%;display:block;text-align:center;font-size:11px;font-weight:800;color:#fff;line-height:20px;padding:0;margin:0}
+.whos{display:flex;gap:3px;min-width:20px;justify-content:flex-end}#books .who{font-style:normal;width:20px;height:20px;border-radius:50%;display:block;text-align:center;font-size:11px;font-weight:800;color:#fff;line-height:20px;padding:0;margin:0}
 #books .who.wr{background:#2a9d8f}#books .who.we{background:#e76f51}
 .cp{width:34px;height:34px;margin-left:6px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink,#264653);display:inline-grid;place-items:center;vertical-align:middle;padding:0;font-weight:800;font-size:16px}
 .cp svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
@@ -218,7 +218,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='47 (20 déc.)';
+const APPV='48 (20 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -402,7 +402,7 @@ function bookText(r,n){const who=r.reader==='robin'?'Robin':'Eléonore';return `
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}}
 function renderBooks(){
  const L=of('livre'),key=r=>(r.title||'').trim().toLowerCase(),set=w=>new Set(L.filter(r=>r.reader===w).map(key));
- const col=(who,name,other)=>{const X=L.filter(r=>r.reader===who);return `<div><h3>${name} · ${X.length}</h3>${X.length?`<ol class="list" data-sort="books-${who}">${X.map((r,i)=>item(r,i,`<span class="whos">${WB(who)}${other.has(key(r))?WB(who==='robin'?'eleonore':'robin'):''}</span>`+(reorder?'':CPB(r.id,i+1)))).join('')}</ol>`:'<div class="empty">Aucun livre</div>'}</div>`};
+ const col=(who,name,other)=>{const X=L.filter(r=>r.reader===who);return `<div><h3>${name} · ${X.length}</h3>${X.length?`<ol class="list" data-sort="books-${who}">${X.map((r,i)=>item(r,i,`<span class="whos">${other.has(key(r))?WB(who==='robin'?'eleonore':'robin'):''}</span>`+(reorder?'':CPB(r.id,i+1)))).join('')}</ol>`:'<div class="empty">Aucun livre</div>'}</div>`};
  if(document.querySelector('#books li.drag'))return;
  $('books').innerHTML=addForm('livre')+`<div class="cols">${col('robin','Robin',set('eleonore'))}${col('eleonore','Eléonore',set('robin'))}</div>`+
   (L.length>1?`<div class="reo"><button type="button" data-reo="1" class="${reorder?'on':''}">${reorder?'Terminer':'Modifier l\'ordre des livres'}</button>${reorder?'<span class="small">Glisse les lignes avec la poignée à droite</span>':''}</div>`:'')}

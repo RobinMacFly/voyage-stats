@@ -70,6 +70,11 @@ ol.list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;
 .num{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px}
 .t{font-weight:600}.a{color:var(--mut);font-size:14px}
 .dur{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+#books ol.list li{grid-template-columns:1.4em minmax(0,1fr) auto;gap:6px;min-height:68px;padding:8px 10px}
+#books ol.list li>span:last-child{display:flex;align-items:center;gap:4px}
+#books .t,#books .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whos{display:flex;gap:3px;min-width:43px;justify-content:flex-end}#books .who{font-style:normal;width:20px;height:20px;border-radius:50%;display:block;text-align:center;font-size:11px;font-weight:800;color:#fff;line-height:20px;padding:0;margin:0}
+#books .who.wr{background:#2a9d8f}#books .who.we{background:#e76f51}
 .cp{width:34px;height:34px;margin-left:6px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink,#264653);display:inline-grid;place-items:center;vertical-align:middle;padding:0;font-weight:800;font-size:16px}
 .cp svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .cp.ok{background:#2a9d8f;border-color:#2a9d8f;color:#fff}.cp.ko{background:#e76f51;border-color:#e76f51;color:#fff}
@@ -213,7 +218,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='46 (20 déc.)';
+const APPV='47 (20 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -392,11 +397,12 @@ function renderPanel(){
 // Bouton « copier pour Polarsteps » : met dans le presse-papiers « Livre 14 terminé pour Eléonore : Titre de Auteur → »
 const CPI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.2"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/></svg>';
 const CPB=(id,n)=>`<button type="button" class="cp" data-cp="${esc(id)}" data-n="${n}" aria-label="Copier le texte pour Polarsteps">${CPI}</button>`;
+const WB=w=>`<i class="who ${w==='robin'?'wr':'we'}" aria-label="${w==='robin'?'Robin':'Eléonore'}">${w==='robin'?'R':'E'}</i>`;
 function bookText(r,n){const who=r.reader==='robin'?'Robin':'Eléonore';return `Livre ${n} terminé pour ${who} : ${(r.title||'').trim()}${(r.author||'').trim()?' de '+r.author.trim():''} → `}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}}
 function renderBooks(){
  const L=of('livre'),key=r=>(r.title||'').trim().toLowerCase(),set=w=>new Set(L.filter(r=>r.reader===w).map(key));
- const col=(who,name,other)=>{const X=L.filter(r=>r.reader===who);return `<div><h3>${name} · ${X.length}</h3>${X.length?`<ol class="list" data-sort="books-${who}">${X.map((r,i)=>item(r,i,(other.has(key(r))?'<span class="tag">les deux</span>':'')+(reorder?'':CPB(r.id,i+1)))).join('')}</ol>`:'<div class="empty">Aucun livre</div>'}</div>`};
+ const col=(who,name,other)=>{const X=L.filter(r=>r.reader===who);return `<div><h3>${name} · ${X.length}</h3>${X.length?`<ol class="list" data-sort="books-${who}">${X.map((r,i)=>item(r,i,`<span class="whos">${WB(who)}${other.has(key(r))?WB(who==='robin'?'eleonore':'robin'):''}</span>`+(reorder?'':CPB(r.id,i+1)))).join('')}</ol>`:'<div class="empty">Aucun livre</div>'}</div>`};
  if(document.querySelector('#books li.drag'))return;
  $('books').innerHTML=addForm('livre')+`<div class="cols">${col('robin','Robin',set('eleonore'))}${col('eleonore','Eléonore',set('robin'))}</div>`+
   (L.length>1?`<div class="reo"><button type="button" data-reo="1" class="${reorder?'on':''}">${reorder?'Terminer':'Modifier l\'ordre des livres'}</button>${reorder?'<span class="small">Glisse les lignes avec la poignée à droite</span>':''}</div>`:'')}
@@ -473,7 +479,7 @@ function renderBudget(){
   `<form class="add one" data-k="bnote" style="margin-top:10px">${fields('bnote')}<button class="pri" type="submit">Ajouter le rappel</button></form>`;
  $('budget').innerHTML=head+notes+`<h2 class="sec">Ajouter un mois</h2><form class="add one" data-k="budget">${fields('budget')}<button class="pri" type="submit">Enregistrer le mois</button></form>`}
 const TITLES={transport:'Transport',frontieres:'Frontières',budget:'Budget',livres:'Livres',tops:'Tops',notes:'Notes'};
-function fitW(){document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=52;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=20;b.style.fontSize=f+'px';
+function fitW(){document.querySelectorAll('.view.on #books .t').forEach(t=>{let f=16;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=52;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=20;b.style.fontSize=f+'px';
  while(f>11&&(w.scrollHeight>w.clientHeight+1||b.scrollWidth>b.clientWidth+1)){f--;b.style.fontSize=f+'px'}})}
 function showView(){requestAnimationFrame(fitW);$('title').textContent=TITLES[view]||'Carnet';
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===view));

@@ -218,7 +218,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='49 (21 déc.)';
+const APPV='50 (21 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -600,7 +600,7 @@ $('setBtn').addEventListener('click',()=>{
  $('dlg').dataset.mode='cfg';$('dlg').classList.remove('one');$('over').classList.add('show')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function exportText(){
- const out=['Sauvegarde Appli Stats - '+new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),''],leg=r=>r.from+' - '+(r.to||'')+(r.min?' : '+fmt(r.min):''),bk=r=>r.title+(r.author?' de '+r.author:'');
+ const out=['Sauvegarde Appli Stats - '+new Date().toLocaleDateString('fr-FR'),''],leg=r=>r.from+' - '+(r.to||'')+(r.min?' : '+fmt(r.min):''),bk=r=>r.title+(r.author?' de '+r.author:'');
  const sec=(t,L,f)=>{out.push(t+' :');L.forEach((r,i)=>out.push((i+1)+'. '+f(r)));out.push('')};
  {const lg=rows().filter(r=>MODES.some(m=>m.k===r.type)),tm=lg.reduce((s,r)=>s+(+r.min||0),0),fr=of('frontiere'),B=of('budget');
   out.push('En résumé :');out.push('- '+lg.length+' trajets, '+fmt(tm)+' de transport');

@@ -276,7 +276,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='54 (25 déc.)';
+const APPV='55 (25 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -826,7 +826,7 @@ function renderUn(){
  $('un-pays').innerHTML=chip('','Tous',V.length+'/'+D.reduce((a,c)=>a+c.L.length,0),!UN.pays)+D.map(c=>chip(c.p,flag(c.p)+' '+esc(c.p),c.v.length+'/'+c.L.length,UN.pays===c.p)).join('');
  const row=$('un-pays'),on=row.querySelector('[aria-pressed="true"]');if(on&&!UN.q)row.scrollLeft=on.offsetLeft-row.offsetLeft-(row.clientWidth-on.offsetWidth)/2;
  const box=$('un-body'),m=artNorm(UN.q).split(/\s+/).filter(Boolean);
- const site=(x,where)=>`<div class="un-r${isV(x)?' on':''}" role="button" tabindex="0" data-un="${esc(x.id)}" aria-pressed="${isV(x)}"><span class="un-ck">${UN_CK}</span><span><b>${esc(x.n)}</b><small>${where?flag(x.p)+' '+esc(x.p)+' · ':''}${esc(x.l)} · ${x.y}<a class="un-w" target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${x.ref}/">Fiche Unesco ›</a></small></span><span class="un-t ${x.t}">${UNT[x.t]}</span></div>`;
+ const site=(x,where)=>`<div class="un-r${isV(x)?' on':''}" role="button" tabindex="0" data-un="${esc(x.id)}" aria-pressed="${isV(x)}"><span class="un-ck">${UN_CK}</span><span><b>${esc(x.n)}</b><small>${where?flag(x.p)+' '+esc(x.p)+' · ':''}${esc(x.l)} · ${x.y}<a class="un-w" target="_blank" rel="noopener" href="https://whc.unesco.org/fr/list/${x.ref}/">Fiche Unesco ›</a></small></span><span class="un-t ${x.t}">${UNT[x.t]}</span></div>`;
  if(m.length){const A=D.flatMap(c=>c.L).filter(x=>m.every(w=>x.k.includes(w)));
   box.innerHTML=A.length?`<div class="art-g"><div class="art-h"><h2>Résultats</h2><span>${pl(A.length,'site')}</span></div><div class="art-list">${A.map(x=>site(x,1)).join('')}</div></div>`:'<p class="empty">Aucun site trouvé.</p>';return}
  if(!UN.pays){

@@ -177,7 +177,12 @@ form:not(:has([name=solo]:checked)) label.solo{display:none}
 .un-t{font-size:.72rem;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:3px 8px;white-space:nowrap}
 .un-t.c{background:rgba(233,196,106,.28);color:#8a6a12}.un-t.n{background:rgba(42,157,143,.18);color:#1f7a6f}.un-t.m{background:rgba(244,162,97,.25);color:#a3541b}
 @media(prefers-color-scheme:dark){.un-t.c{color:#e9c46a}.un-t.n{color:#4cc0b1}.un-t.m{color:#f4a261}}
-.un-w{display:inline-block;margin-left:6px;color:var(--lk);font-weight:650;text-decoration:none}
+.un-w{color:var(--lk);font-weight:650;font-size:.78rem;text-decoration:none;white-space:nowrap;padding:7px 0 7px 10px;margin-bottom:-7px}
+.un-d{display:flex;flex-direction:column;align-items:flex-end}
+.un-r{height:92px;padding-top:6px;padding-bottom:6px;gap:10px}
+.un-r b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.un-r b.lg2{font-size:.88rem;line-height:1.22;-webkit-line-clamp:3}.un-r b.lg3{font-size:.8rem}
+.un-r small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .art-r .soon{font-size:.72rem;font-weight:700;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px}
 .art-r .c.full{background:var(--tq);color:#fff}
 /* Peintures */
@@ -276,7 +281,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='55 (25 déc.)';
+const APPV='56 (25 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -537,7 +542,8 @@ function renderBudget(){
   `<form class="add one" data-k="bnote" style="margin-top:10px">${fields('bnote')}<button class="pri" type="submit">Ajouter le rappel</button></form>`;
  $('budget').innerHTML=head+notes+`<h2 class="sec">Ajouter un mois</h2><form class="add one" data-k="budget">${fields('budget')}<button class="pri" type="submit">Enregistrer le mois</button></form>`}
 const TITLES={transport:'Transport',frontieres:'Frontières',budget:'Budget',livres:'Livres',tops:'Tops',notes:'Notes',peintures:'Peintures',unesco:'Unesco'};
-function fitW(){document.querySelectorAll('.view.on #books .t').forEach(t=>{let f=16;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=52;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=20;b.style.fontSize=f+'px';
+function fitUn(){document.querySelectorAll('.view.on #un-body .un-r b').forEach(b=>{b.className='';const o=()=>b.scrollHeight>b.clientHeight+2;if(o()){b.className='lg2';if(o())b.className='lg2 lg3'}})}
+function fitW(){fitUn();document.querySelectorAll('.view.on #books .t').forEach(t=>{let f=16;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=52;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=20;b.style.fontSize=f+'px';
  while(f>11&&(w.scrollHeight>w.clientHeight+1||b.scrollWidth>b.clientWidth+1)){f--;b.style.fontSize=f+'px'}})}
 function showView(){requestAnimationFrame(fitW);$('title').textContent=TITLES[view]||'Carnet';
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===view));
@@ -813,7 +819,7 @@ async function loadUn(){try{const r=await fetch('unesco.json',{cache:'no-cache'}
  UN.d=j.pays.map(([p,L])=>({p,L:L.map(([n,y,t,l,ref])=>({p,n,y,t,l,ref,id:unId(p,n),k:artNorm([n,l,p].join(' '))}))}));renderUn()}
  catch(e){const b=$('un-body');if(b&&!UN.d)b.innerHTML='<p class="notice">La liste des sites n\'a pas pu se charger. Vérifie ta connexion, puis rouvre l\'onglet.</p>'}}
 function renderUn(){
- if(!UN.d)return;
+ if(!UN.d)return;requestAnimationFrame(fitUn);
  const seen=new Set(countries().map(unK)),isV=x=>!!state.entries[x.id],D=UN.d.map(c=>({...c,done:seen.has(unK(c.p)),v:c.L.filter(isV)}));
  const tv=D.filter(c=>c.done),T=tv.reduce((a,c)=>a+c.L.length,0),V=D.flatMap(c=>c.v),by=t=>V.filter(x=>x.t===t).length;
  const best=D.filter(c=>c.v.length).sort((a,b)=>b.v.length-a.v.length)[0],last=of('whs').sort((a,b)=>(a.u||0)-(b.u||0)).pop();
@@ -826,7 +832,7 @@ function renderUn(){
  $('un-pays').innerHTML=chip('','Tous',V.length+'/'+D.reduce((a,c)=>a+c.L.length,0),!UN.pays)+D.map(c=>chip(c.p,flag(c.p)+' '+esc(c.p),c.v.length+'/'+c.L.length,UN.pays===c.p)).join('');
  const row=$('un-pays'),on=row.querySelector('[aria-pressed="true"]');if(on&&!UN.q)row.scrollLeft=on.offsetLeft-row.offsetLeft-(row.clientWidth-on.offsetWidth)/2;
  const box=$('un-body'),m=artNorm(UN.q).split(/\s+/).filter(Boolean);
- const site=(x,where)=>`<div class="un-r${isV(x)?' on':''}" role="button" tabindex="0" data-un="${esc(x.id)}" aria-pressed="${isV(x)}"><span class="un-ck">${UN_CK}</span><span><b>${esc(x.n)}</b><small>${where?flag(x.p)+' '+esc(x.p)+' · ':''}${esc(x.l)} · ${x.y}<a class="un-w" target="_blank" rel="noopener" href="https://whc.unesco.org/fr/list/${x.ref}/">Fiche Unesco ›</a></small></span><span class="un-t ${x.t}">${UNT[x.t]}</span></div>`;
+ const site=(x,where)=>`<div class="un-r${isV(x)?' on':''}" role="button" tabindex="0" data-un="${esc(x.id)}" aria-pressed="${isV(x)}"><span class="un-ck">${UN_CK}</span><span><b>${esc(x.n)}</b><small>${where?flag(x.p)+' '+esc(x.p)+' · ':''}${esc(x.l)} · ${x.y}</small></span><span class="un-d"><span class="un-t ${x.t}">${UNT[x.t]}</span><a class="un-w" target="_blank" rel="noopener" href="https://whc.unesco.org/fr/list/${x.ref}/">Fiche ›</a></span></div>`;
  if(m.length){const A=D.flatMap(c=>c.L).filter(x=>m.every(w=>x.k.includes(w)));
   box.innerHTML=A.length?`<div class="art-g"><div class="art-h"><h2>Résultats</h2><span>${pl(A.length,'site')}</span></div><div class="art-list">${A.map(x=>site(x,1)).join('')}</div></div>`:'<p class="empty">Aucun site trouvé.</p>';return}
  if(!UN.pays){

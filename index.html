@@ -281,7 +281,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='56 (25 déc.)';
+const APPV='57 (26 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -822,11 +822,14 @@ function renderUn(){
  if(!UN.d)return;requestAnimationFrame(fitUn);
  const seen=new Set(countries().map(unK)),isV=x=>!!state.entries[x.id],D=UN.d.map(c=>({...c,done:seen.has(unK(c.p)),v:c.L.filter(isV)}));
  const tv=D.filter(c=>c.done),T=tv.reduce((a,c)=>a+c.L.length,0),V=D.flatMap(c=>c.v),by=t=>V.filter(x=>x.t===t).length;
- const best=D.filter(c=>c.v.length).sort((a,b)=>b.v.length-a.v.length)[0],last=of('whs').sort((a,b)=>(a.u||0)-(b.u||0)).pop();
+ const best=D.filter(c=>c.v.length).sort((a,b)=>b.v.length-a.v.length)[0];
+ // pays où l'on est : dernière frontière passée qui a une liste de sites
+ const cur=of('frontiere').map(x=>D.find(c=>unK(c.p)===unK((x.title||'').trim()))).filter(Boolean).pop(),nLeft=cur?cur.L.length-cur.v.length:0;
+ const enP=p=>(/^(Cambodge|Laos|Vietnam|Kazakhstan|Kirghizistan|Tadjikistan)$/.test(p)?'au ':p==='Singapour'?'à ':p==='États-Unis'?'aux ':'en ')+p;
  const left=Math.max(T-V.filter(x=>seen.has(unK(x.p))).length,0);
  SUMX('sumUn','Sites Unesco visités',V.length,'sur '+T+' sites dans les '+tv.length+' pays déjà traversés',
   BAR([[by('c'),UNC.c],[by('n'),UNC.n],[by('m'),UNC.m],[left,'rgba(255,255,255,.22)']].filter(x=>x[0]>0).concat(V.length||left?[]:[[1,'rgba(255,255,255,.22)']]))+`<div class="lg">${['c','n','m'].map(t=>`<span><b style="background:${UNC[t]}"></b>${UNT[t]}s ${by(t)}</span>`).join('')}<span><b style="background:#fff"></b>À voir ${left}</span></div>`,
-  [[String(D.filter(c=>c.v.length).length),'pays où vous avez vu un site'],[best?best.p:'–',best?'le plus de sites vus ('+best.v.length+')':'pays le plus visité'],[last?last.nom:'–',last?'dernier site coché':'aucun site coché']]);
+  [[String(D.filter(c=>c.v.length).length),'pays où vous avez vu un site'],[best?best.p:'–',best?'le plus de sites vus ('+best.v.length+')':'pays le plus visité'],[cur?String(nLeft):'–',cur?(nLeft>1?'sites':'site')+' encore à voir '+enP(cur.p):'encore à voir dans le pays']]);
  const chip=(v,label,n,on)=>`<button class="chip" type="button" data-up="${esc(v)}" aria-pressed="${on}">${label}<small>${n}</small></button>`;
  if(UN.pays&&!D.some(c=>c.p===UN.pays))UN.pays='';
  $('un-pays').innerHTML=chip('','Tous',V.length+'/'+D.reduce((a,c)=>a+c.L.length,0),!UN.pays)+D.map(c=>chip(c.p,flag(c.p)+' '+esc(c.p),c.v.length+'/'+c.L.length,UN.pays===c.p)).join('');

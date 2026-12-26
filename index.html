@@ -181,6 +181,7 @@ form:not(:has([name=solo]:checked)) label.solo{display:none}
 .un-d{display:flex;flex-direction:column;align-items:flex-end}
 .un-r{height:92px;padding-top:6px;padding-bottom:6px;gap:10px}
 .un-r b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.un-r.loc{height:106px}.un-r .lw{color:var(--lk);font-weight:600}.dlg .notice + .notice{margin-top:-4px}
 .un-r b.lg2{font-size:.88rem;line-height:1.22;-webkit-line-clamp:3}.un-r b.lg3{font-size:.8rem}
 .un-r small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .art-r .soon{font-size:.72rem;font-weight:700;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px}
@@ -259,8 +260,9 @@ form:not(:has([name=solo]:checked)) label.solo{display:none}
     <div id="un-body"><p class="small">Chargement…</p></div>
   </section>
   <section class="view" data-view="peintures">
+    <div class="sum" id="sumArt"></div>
     <div class="art-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="art-q" type="search" placeholder="Tableau, artiste, musée, ville" aria-label="Chercher une peinture" autocomplete="off" autocorrect="off" spellcheck="false"></div>
-    <div class="art-f"><div class="chips" id="art-cont" role="group" aria-label="Choisir un continent"></div><div class="chips" id="art-pays" role="group" aria-label="Choisir un pays"></div></div>
+    <div class="art-f"><div class="chips" id="art-pays" role="group" aria-label="Choisir un pays"></div></div>
     <div id="art-body"><p class="small">Chargement…</p></div>
   </section>
 </main>
@@ -281,7 +283,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='58 (26 déc.)';
+const APPV='59 (26 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -542,7 +544,7 @@ function renderBudget(){
   `<form class="add one" data-k="bnote" style="margin-top:10px">${fields('bnote')}<button class="pri" type="submit">Ajouter le rappel</button></form>`;
  $('budget').innerHTML=head+notes+`<h2 class="sec">Ajouter un mois</h2><form class="add one" data-k="budget">${fields('budget')}<button class="pri" type="submit">Enregistrer le mois</button></form>`}
 const TITLES={transport:'Transport',frontieres:'Frontières',budget:'Budget',livres:'Livres',tops:'Tops',notes:'Notes',peintures:'Peintures',unesco:'Unesco'};
-function fitUn(){document.querySelectorAll('.view.on #un-body .un-r b').forEach(b=>{b.className='';const o=()=>b.scrollHeight>b.clientHeight+2;if(o()){b.className='lg2';if(o())b.className='lg2 lg3'}})}
+function fitUn(){document.querySelectorAll('.view.on .un-r b,.dlg .un-r b').forEach(b=>{b.className='';const o=()=>b.scrollHeight>b.clientHeight+2;if(o()){b.className='lg2';if(o())b.className='lg2 lg3'}})}
 function fitW(){fitUn();document.querySelectorAll('.view.on #books .t').forEach(t=>{let f=16;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=52;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=20;b.style.fontSize=f+'px';
  while(f>11&&(w.scrollHeight>w.clientHeight+1||b.scrollWidth>b.clientWidth+1)){f--;b.style.fontSize=f+'px'}})}
 function showView(){requestAnimationFrame(fitW);$('title').textContent=TITLES[view]||'Carnet';
@@ -685,6 +687,7 @@ function exportText(){
  {const S=noteStats('all').filter(x=>x.one!=null).sort((a,b)=>(b.m??b.one)-(a.m??a.one));if(S.length){out.push('Notes des pays (sur 10) :');S.forEach((x,i)=>out.push((i+1)+'. '+x.c+' : '+dec1(x.m??x.one)+' (Robin '+dec1(x.r)+' · Eléonore '+dec1(x.e)+')'));out.push('')}}
  const BN=of('bnote');if(BN.length){out.push('À ne pas oublier (budget) :');BN.forEach(r=>out.push('- '+r.text+(r.amount!=null?' : '+eur(+r.amount):'')+(r.month?' (à compter en '+mLabel(r.month)+')':'')));out.push('')}
  {const V=of('whs');if(V.length){out.push('Sites Unesco visités ('+V.length+') :');const g={};V.forEach(r=>(g[r.pays]=g[r.pays]||[]).push(r.nom));Object.entries(g).forEach(([p,l])=>out.push('- '+p+' : '+l.join(', ')));out.push('')}}
+ {const V=of('peinture');if(V.length){out.push('Peintures vues ('+V.length+') :');const g={};V.forEach(r=>(g[r.pays]=g[r.pays]||[]).push(r.nom+' ('+r.artiste+')'));Object.entries(g).forEach(([p,l])=>out.push('- '+p+' : '+l.join(', ')));out.push('')}}
  const lgAll=rows().filter(r=>MODES.some(m=>m.k===r.type));out.push('Total trajets : '+lgAll.length+' · '+fmt(lgAll.reduce((s,r)=>s+(+r.min||0),0)));return out.join('\n')}
 async function doExport(){const txt=exportText(),ta=$('expTxt'),b=$('expBtn');ta.value=txt;
  try{await navigator.clipboard.writeText(txt);ta.style.display='none';b.textContent='Copié ! Colle-le dans ta note';setTimeout(()=>{if($('expBtn'))$('expBtn').textContent='Copier tout en texte'},2500)}
@@ -695,8 +698,7 @@ async function doExport(){const txt=exportText(),ta=$('expTxt'),b=$('expBtn');ta
    lien = toujours centré sur l'œuvre : « f: » article Wikipédia français, « e: » anglais ; « https… » page de l'œuvre
    (musée, Art UK, Google Arts & Culture…) ; « i:titre anglais » recherche d'images quand aucune page n'existe. */
 const Q = (s, r = document) => r.querySelector(s), pl = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
-const ART = { cont: "Tous", pays: "", q: "", d: null };
-const ART_C = ["Océanie", "Asie", "Amérique du Nord", "Europe", "Amérique du Sud", "Afrique", "Non localisées"];
+const ART = { pays: "", q: "", d: null };
 const ART_F = {"Royaume-Uni":"GB","États-Unis":"US","Italie":"IT","France":"FR","Allemagne":"DE","Espagne":"ES","Autriche":"AT","Australie":"AU","Russie":"RU","Suède":"SE","Belgique":"BE","Pays-Bas":"NL","Suisse":"CH","Vatican":"VA","Canada":"CA","Norvège":"NO","Japon":"JP","Pologne":"PL","Danemark":"DK","Brésil":"BR","Mexique":"MX","Hongrie":"HU","Égypte":"EG","Inde":"IN","Bolivie":"BO","Argentine":"AR","Syrie":"SY","Taïwan":"TW","Géorgie":"GE","Équateur":"EC","Uruguay":"UY","Grèce":"GR","Finlande":"FI","Estonie":"EE","Afrique du Sud":"ZA","Tchéquie":"CZ","Israël":"IL","Palestine":"PS"};
 const artFlag = p => ART_F[p] ? String.fromCodePoint(...[...ART_F[p]].map(x => 127397 + x.charCodeAt(0))) : p === "Collections privées" ? "🔒" : "🖼️";
 const artNorm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/gi, "oe").replace(/’/g, "'").toLowerCase();
@@ -721,43 +723,64 @@ async function openArt(){
     if(view === "peintures"){ renderArt(); }
   }catch(e){ Q("#art-body").innerHTML = `<p class="notice">La liste des peintures n'a pas pu se charger. Vérifie ta connexion, puis rouvre l'onglet.</p>`; }
 }
-function renderArt(){
-  if(!ART.d) return;
-  const D = ART.d, inC = ART.cont === "Tous" ? D : D.filter(o => o.cont === ART.cont);
-  const P = [...artMap(inC, o => o.pays)].sort(ART.cont === "Tous" ? (a, b) => (a[1][0].cont === "Non localisées") - (b[1][0].cont === "Non localisées") || artAlpha(a, b) : artAlpha);
-  if(!P.some(p => p[0] === ART.pays)) ART.pays = "";
-  if(P.length === 1) ART.pays = P[0][0];
-  const chip = (attr, v, label, n, on) => `<button class="chip" type="button" ${attr}="${esc(v)}" aria-pressed="${on}">${label}<small>${n}</small></button>`;
-  Q("#art-cont").innerHTML = chip("data-c", "Tous", "Tous", D.length, ART.cont === "Tous") + ART_C.map(c => chip("data-c", c, esc(c), D.filter(o => o.cont === c).length, ART.cont === c)).join("");
-  Q("#art-pays").innerHTML = (P.length > 1 ? chip("data-p", "", ART.cont === "Non localisées" ? "Toutes" : "Tous les pays", inC.length, !ART.pays) : "") + P.map(([p, l]) => chip("data-p", p, artFlag(p) + " " + esc(p), l.length, ART.pays === p)).join("");
-  for(const r of ["#art-cont", "#art-pays"]){ const row = Q(r), on = Q('[aria-pressed="true"]', row); if(on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; }
-  renderArtBody();
+/* Seules les peintures des pays du voyage sont montrées (pays d'unesco.json + frontières passées, sans la France) ; peintures.json garde tout le livre.
+   Peinture vue = entrée synchronisée « art-<id> » (type 'peinture'), partagée entre Robin et Eléonore. */
+const artId = o => 'art-' + o.id, artV = o => !!state.entries[artId(o)];
+const artAge = o => { const n = +((String(o.y).match(/\d{3,4}/) || [0])[0]); return /av\. J/.test(o.y) || n < 1800 ? 0 : n < 1900 ? 1 : 2; };
+const ART_P = [["Avant 1800", "#e9c46a"], ["XIXe", "#2a9d8f"], ["Depuis 1900", "#f4a261"]];
+function artTrip(){
+  const seen = countries(), sk = new Set(seen.map(unK)), P = [...new Map([...(UN.d || []).map(c => c.p), ...seen].map(p => [unK(p), p])).values()].filter(p => unK(p) !== "france");
+  const by = artMap(ART.d, o => unK(o.pays));
+  return P.filter(p => by.has(unK(p))).map(p => { const L = by.get(unK(p)); return { p: L[0].pays, L, v: L.filter(artV), done: sk.has(unK(p)) }; });
 }
-/* Une œuvre : la toucher ouvre son visuel. */
-const artItem = (o, where) => { const w = artWiki(o);
-  return `<a class="art-o" target="_blank" rel="noopener" data-id="${o.id}" href="${esc(w.u)}"><span><b>${esc(o.t)}</b><small>${esc(o.a)} · ${esc(o.y)}</small>${where ? `<small class="lw">${artFlag(o.pays)} ${esc(o.cont === "Non localisées" ? o.pays : o.mus + ", " + o.ville)}</small>` : ""}${o.note ? `<small>${esc(o.note)}</small>` : ""}${o.ok || o.cont === "Non localisées" ? "" : `<small class="d">Lieu à confirmer</small>`}</span><span class="k">${w.n}${ART_GO}</span></a>`; };
-function renderArtBody(){
+function renderArt(){
+  if(!ART.d) return; requestAnimationFrame(fitW);
+  const D = artTrip(), V = D.flatMap(c => c.v), dn = D.filter(c => c.done), T = dn.reduce((a, c) => a + c.L.length, 0), left = T - dn.reduce((a, c) => a + c.v.length, 0);
+  const by = ART_P.map((_, i) => V.filter(o => artAge(o) === i).length);
+  const top = [...artMap(V.filter(o => o.a !== "Anonyme"), o => o.a)].sort((a, b) => b[1].length - a[1].length)[0], mus = new Set(V.map(o => o.li)).size;
+  // pays actuel s'il reste des peintures à y voir, sinon le prochain pays du voyage qui en a
+  const O = (UN.d || []).map(c => unK(c.p)), cur = of('frontiere').map(x => O.indexOf(unK((x.title || '').trim()))).filter(x => x >= 0).pop();
+  const next = D.filter(c => O.indexOf(unK(c.p)) >= (cur ?? 0) && c.v.length < c.L.length)[0], nN = next ? next.L.length - next.v.length : 0;
+  SUMX('sumArt', 'Peintures vues', V.length, `sur ${pl(T, 'peinture')} dans les pays traversés`,
+    BAR(by.map((n, i) => [n, ART_P[i][1]]).concat([[left, 'rgba(255,255,255,.22)']]).filter(x => x[0] > 0).concat(V.length || left ? [] : [[1, 'rgba(255,255,255,.22)']])) + `<div class="lg">${ART_P.map((p, i) => `<span><b style="background:${p[1]}"></b>${p[0]} ${by[i]}</span>`).join('')}<span><b style="background:#fff"></b>À voir ${left}</span></div>`,
+    [[String(mus), mus > 1 ? 'musées ou lieux où vous en avez vu' : 'musée ou lieu où vous en avez vu'], [top ? top[0] : '–', top ? `artiste le plus vu (${top[1].length})` : 'artiste le plus vu'], [next ? String(nN) : '–', next ? `${nN > 1 ? 'peintures' : 'peinture'} à voir ${enP(next.p)}` : 'à voir dans la suite du voyage']]);
+  if(!D.some(c => c.p === ART.pays)) ART.pays = "";
+  const chip = (v, label, n, on) => `<button class="chip" type="button" data-p="${esc(v)}" aria-pressed="${on}">${label}<small>${n}</small></button>`;
+  Q("#art-pays").innerHTML = chip("", "Tous", V.length + "/" + D.reduce((a, c) => a + c.L.length, 0), !ART.pays) + D.map(c => chip(c.p, artFlag(c.p) + " " + esc(c.p), c.v.length + "/" + c.L.length, ART.pays === c.p)).join("");
+  { const row = Q("#art-pays"), on = Q('[aria-pressed="true"]', row); if(on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; }
+  renderArtBody(D);
+}
+/* Une œuvre : toucher la ligne la coche, « Voir » ouvre son visuel. */
+const artItem = (o, where) => { const on = artV(o);
+  return `<div class="un-r${where ? " loc" : ""}${on ? " on" : ""}" role="button" tabindex="0" data-art="${o.id}" aria-pressed="${on}"><span class="un-ck">${UN_CK}</span><span><b>${esc(o.t)}</b><small>${esc(o.a)} · ${esc(o.y)}</small>${where ? `<small class="lw">${artFlag(o.pays)} ${esc(o.mus + ", " + o.ville)}</small>` : ""}</span><span class="un-d"><a class="un-w" style="margin:0" target="_blank" rel="noopener" href="${esc(artWiki(o).u)}">Voir ›</a></span></div>`; };
+const artC = (v, n) => `<span class="c${v && v === n ? " full" : ""}">${v}/${n}</span><span class="go" aria-hidden="true">›</span>`;
+function renderArtBody(D = artTrip()){
   if(!ART.d) return;
   const m = artNorm(ART.q).split(/\s+/).filter(Boolean), box = Q("#art-body");
-  const A = ART.d.filter(o => (ART.cont === "Tous" || o.cont === ART.cont) && (!ART.pays || o.pays === ART.pays) && m.every(x => o.k.includes(x)));
-  if(!A.length){ box.innerHTML = `<p class="empty">Aucune peinture trouvée${ART.pays || ART.cont !== "Tous" ? " ici. Essaie avec « Tous »" : ""}.</p>`; return; }
   if(m.length){
-    box.innerHTML = `<div class="art-g"><div class="art-h"><h2>Résultats</h2><span>${pl(A.length, "peinture")}</span></div><div class="art-list">${A.slice(0, 80).map(o => artItem(o, true)).join("")}</div>${A.length > 80 ? `<p class="small">Les 80 premières sont affichées. Précise ta recherche pour voir les autres.</p>` : ""}</div>`;
-    return;
+    const A = D.flatMap(c => c.L).filter(o => m.every(x => o.k.includes(x)));
+    box.innerHTML = A.length ? `<div class="art-g"><div class="art-h"><h2>Résultats</h2><span>${pl(A.length, "peinture")}</span></div><div class="art-list">${A.slice(0, 80).map(o => artItem(o, true)).join("")}</div>${A.length > 80 ? `<p class="small">Les 80 premières sont affichées. Précise ta recherche pour voir les autres.</p>` : ""}</div>` : `<p class="empty">Aucune peinture trouvée dans les pays du voyage.</p>`;
+    requestAnimationFrame(fitUn); return;
   }
   if(!ART.pays){
-    const by = artMap(A, o => o.cont);
-    box.innerHTML = ART_C.filter(c => by.has(c)).map(c => { const l = by.get(c);
-      return `<div class="art-g"><div class="art-h"><h2>${esc(c)}</h2><span>${pl(l.length, "peinture")}</span></div><div class="art-list">${[...artMap(l, o => o.pays)].sort(artAlpha).map(([p, x]) => {
-        const v = [...artMap(x, o => o.ville)].sort((a, b) => b[1].length - a[1].length).map(z => z[0]);
-        return `<button class="art-r fl" type="button" data-act="art-pays" data-p="${esc(p)}"><span class="flag" aria-hidden="true">${artFlag(p)}</span><span><b>${esc(p)}</b><small>${esc(v.join(", "))}</small></span><span class="c">${x.length}</span><span class="go" aria-hidden="true">›</span></button>`; }).join("")}</div></div>`; }).join("");
+    const grp = (t, l) => l.length ? `<div class="art-g"><div class="art-h"><h2>${t}</h2><span>${pl(l.reduce((a, c) => a + c.L.length, 0), "peinture")}</span></div><div class="art-list">${l.map(c => {
+      const v = [...artMap(c.L, o => o.ville)].sort((a, b) => b[1].length - a[1].length).map(z => z[0]);
+      return `<button class="art-r fl" type="button" data-act="art-pays" data-p="${esc(c.p)}"><span class="flag" aria-hidden="true">${artFlag(c.p)}</span><span><b>${esc(c.p)}</b><small>${esc(v.join(", "))}</small></span>${artC(c.v.length, c.L.length)}</button>`; }).join("")}</div></div>` : "";
+    box.innerHTML = grp("Pays traversés", D.filter(c => c.done)) + grp("À venir", D.filter(c => !c.done)) + `<p class="small">Les autres pays du voyage n'ont aucune peinture du livre des 1001 peintures.</p>`;
     return;
   }
   /* un pays : les villes, la plus riche en premier, et leurs musées */
-  const names = l => { const s = [...new Set(l.map(o => o.a))]; return l.length === 1 ? `${l[0].t}, ${l[0].a}` : s.join(", "); };
-  box.innerHTML = [...artMap(A, o => o.ville)].sort((a, b) => b[1].length - a[1].length || artAlpha(a, b)).map(([v, l]) =>
-    `<div class="art-g"><div class="art-h"><h2>${esc(v)}</h2><span>${pl(l.length, "peinture")}</span></div><div class="art-list">${[...artMap(l, o => o.li)].sort((a, b) => b[1].length - a[1].length).map(([li, x]) =>
-      `<button class="art-r" type="button" data-act="art-lieu" data-i="${li}"><span><b>${esc(x[0].mus)}</b><small>${esc(names(x))}</small></span><span class="c">${x.length}</span><span class="go" aria-hidden="true">›</span></button>`).join("")}</div></div>`).join("");
+  const names = l => l.length === 1 ? `${l[0].t}, ${l[0].a}` : [...new Set(l.map(o => o.a))].join(", ");
+  box.innerHTML = [...artMap(D.find(c => c.p === ART.pays).L, o => o.ville)].sort((a, b) => b[1].length - a[1].length || artAlpha(a, b)).map(([v, l]) =>
+    `<div class="art-g"><div class="art-h"><h2>${esc(v)}</h2><span>${l.filter(artV).length} / ${pl(l.length, "peinture")}</span></div><div class="art-list">${[...artMap(l, o => o.li)].sort((a, b) => b[1].length - a[1].length).map(([li, x]) =>
+      `<button class="art-r" type="button" data-act="art-lieu" data-i="${li}"><span><b>${esc(x[0].mus)}</b><small>${esc(names(x))}</small></span>${artC(x.filter(artV).length, x.length)}</button>`).join("")}</div></div>`).join("") + `<p class="small">Touche un musée pour cocher les peintures que vous y avez vues.</p>`;
+}
+function artTick(e){
+  const b = e.target.closest("[data-art]"); if(!b || e.target.closest("a") || !ART.d) return;
+  const o = ART.d.find(x => x.id === b.dataset.art); if(!o) return;
+  const id = artId(o); if(state.entries[id]) del(id); else put(id, { type: 'peinture', pays: o.pays, nom: o.t, artiste: o.a });
+  const on = artV(o); document.querySelectorAll(`[data-art="${o.id}"]`).forEach(x => { x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+  renderArt();
 }
 /* Site officiel d'un musée : article Wikipédia du musée, puis son « site officiel » dans Wikidata ; sinon, recherche Google. */
 const ART_S = ls.get('carnet-art-sites',{});
@@ -793,15 +816,15 @@ async function artSiteOf(o){
 function openLieu(li){
   const l = ART.d.filter(o => o.li === li), o = l[0], priv = o.cont === "Non localisées", li2 = o.mus + "|" + o.ville;
   $('dlg').innerHTML = `<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>${esc(o.mus)}</h2>
-    <p class="art-lieu"><b>${priv ? esc(o.pays) : `${artFlag(o.pays)} ${esc(o.ville)}, ${esc(o.pays)}`} · ${pl(l.length, "peinture")}</b>Touche une peinture pour la voir.${priv ? "" : " Avant d'y aller, vérifie sur le site du musée qu'elle est en salle."}</p>
+    <p class="art-lieu"><b>${priv ? esc(o.pays) : `${artFlag(o.pays)} ${esc(o.ville)}, ${esc(o.pays)}`} · ${pl(l.length, "peinture")}</b>Touche une peinture pour la cocher.${priv ? "" : " Avant d'y aller, vérifie sur le site du musée qu'elle est en salle."}</p>
     ${priv ? "" : `<div class="art-go"><a id="art-site" data-li="${li}" target="_blank" rel="noopener" href="${esc(ART_S[li2] || "https://www.google.com/search?q=" + encodeURIComponent(`${o.mus} ${o.ville} site officiel`))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 12 4l8 5.5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M4 20h16"/></svg>Site du musée</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${o.mus}, ${o.ville}, ${o.pays}`)}"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Google Maps</a></div>`}
-    ${o.info ? `<p class="notice">${esc(o.info)}</p>` : ""}
+    ${o.info ? `<p class="notice">${esc(o.info)}</p>` : ""}${l.filter(x => x.note || !x.ok).map(x => `<p class="notice"><b>${esc(x.t)}</b> : ${esc(x.note || "lieu à confirmer")}</p>`).join("")}
     <div class="art-list">${l.map(x => artItem(x)).join("")}</div>`;
-  $('dlg').dataset.mode = 'art'; $('dlg').classList.remove('one'); $('over').classList.add('show'); $('dlg').scrollTop = 0;
+  $('dlg').dataset.mode = 'art'; $('dlg').classList.remove('one'); $('over').classList.add('show'); $('dlg').scrollTop = 0; requestAnimationFrame(fitUn);
   if(!priv && !(li2 in ART_S)) artSiteOf(o).then(u => { ART_S[li2] = u; ls.set('carnet-art-sites',ART_S); const a = Q("#art-site"); if(a && u && a.dataset.li === String(li)) a.href = u; }, () => {});
 }
-{ let tm; Q("#art-q").addEventListener("input", e => { ART.q = e.target.value; clearTimeout(tm); tm = setTimeout(renderArtBody, 150); }); }
-Q("#art-cont").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(b){ ART.cont = b.dataset.c; ART.pays = ""; renderArt(); } });
+{ let tm; Q("#art-q").addEventListener("input", e => { ART.q = e.target.value; clearTimeout(tm); tm = setTimeout(() => renderArtBody(), 150); }); }
+Q('#art-body').addEventListener('click', artTick); $('dlg').addEventListener('click', artTick);
 Q("#art-pays").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if(b){ ART.pays = b.dataset.p; renderArt(); } });
 
 main.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if(!t) return;
@@ -815,8 +838,9 @@ const UNT={c:'Culturel',n:'Naturel',m:'Mixte'},UNC={c:'#e9c46a',n:'#2a9d8f',m:'#
 const unId=(p,n)=>('whs-'+slug(p)+'-'+slug(n)).slice(0,90);
 const unK=x=>nk(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const UN_CK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const enP=p=>(/^(Cambodge|Laos|Vietnam|Kazakhstan|Kirghizistan|Tadjikistan)$/.test(p)?'au ':p==='Singapour'?'à ':p==='États-Unis'?'aux ':'en ')+p;
 async function loadUn(){try{const r=await fetch('unesco.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();
- UN.d=j.pays.map(([p,L])=>({p,L:L.map(([n,y,t,l,ref])=>({p,n,y,t,l,ref,id:unId(p,n),k:artNorm([n,l,p].join(' '))}))}));renderUn()}
+ UN.d=j.pays.map(([p,L])=>({p,L:L.map(([n,y,t,l,ref])=>({p,n,y,t,l,ref,id:unId(p,n),k:artNorm([n,l,p].join(' '))}))}));renderUn();if(view==='peintures')openArt()}
  catch(e){const b=$('un-body');if(b&&!UN.d)b.innerHTML='<p class="notice">La liste des sites n\'a pas pu se charger. Vérifie ta connexion, puis rouvre l\'onglet.</p>'}}
 function renderUn(){
  if(!UN.d)return;requestAnimationFrame(fitW);
@@ -825,7 +849,6 @@ function renderUn(){
  const best=D.filter(c=>c.v.length).sort((a,b)=>b.v.length-a.v.length)[0];
  // pays où l'on est : dernière frontière passée qui a une liste de sites
  const cur=of('frontiere').map(x=>D.find(c=>unK(c.p)===unK((x.title||'').trim()))).filter(Boolean).pop(),nLeft=cur?cur.L.length-cur.v.length:0;
- const enP=p=>(/^(Cambodge|Laos|Vietnam|Kazakhstan|Kirghizistan|Tadjikistan)$/.test(p)?'au ':p==='Singapour'?'à ':p==='États-Unis'?'aux ':'en ')+p;
  const left=Math.max(T-V.filter(x=>seen.has(unK(x.p))).length,0);
  SUMX('sumUn','Sites Unesco visités',V.length,'sur '+T+' sites dans les '+tv.length+' pays déjà traversés',
   BAR([[by('c'),UNC.c],[by('n'),UNC.n],[by('m'),UNC.m],[left,'rgba(255,255,255,.22)']].filter(x=>x[0]>0).concat(V.length||left?[]:[[1,'rgba(255,255,255,.22)']]))+`<div class="lg">${['c','n','m'].map(t=>`<span><b style="background:${UNC[t]}"></b>${UNT[t]}s ${by(t)}</span>`).join('')}<span><b style="background:#fff"></b>À voir ${left}</span></div>`,

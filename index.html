@@ -281,7 +281,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='57 (26 déc.)';
+const APPV='58 (26 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -819,7 +819,7 @@ async function loadUn(){try{const r=await fetch('unesco.json',{cache:'no-cache'}
  UN.d=j.pays.map(([p,L])=>({p,L:L.map(([n,y,t,l,ref])=>({p,n,y,t,l,ref,id:unId(p,n),k:artNorm([n,l,p].join(' '))}))}));renderUn()}
  catch(e){const b=$('un-body');if(b&&!UN.d)b.innerHTML='<p class="notice">La liste des sites n\'a pas pu se charger. Vérifie ta connexion, puis rouvre l\'onglet.</p>'}}
 function renderUn(){
- if(!UN.d)return;requestAnimationFrame(fitUn);
+ if(!UN.d)return;requestAnimationFrame(fitW);
  const seen=new Set(countries().map(unK)),isV=x=>!!state.entries[x.id],D=UN.d.map(c=>({...c,done:seen.has(unK(c.p)),v:c.L.filter(isV)}));
  const tv=D.filter(c=>c.done),T=tv.reduce((a,c)=>a+c.L.length,0),V=D.flatMap(c=>c.v),by=t=>V.filter(x=>x.t===t).length;
  const best=D.filter(c=>c.v.length).sort((a,b)=>b.v.length-a.v.length)[0];

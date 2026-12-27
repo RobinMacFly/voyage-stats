@@ -283,7 +283,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='59 (26 déc.)';
+const APPV='60 (27 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -726,8 +726,6 @@ async function openArt(){
 /* Seules les peintures des pays du voyage sont montrées (pays d'unesco.json + frontières passées, sans la France) ; peintures.json garde tout le livre.
    Peinture vue = entrée synchronisée « art-<id> » (type 'peinture'), partagée entre Robin et Eléonore. */
 const artId = o => 'art-' + o.id, artV = o => !!state.entries[artId(o)];
-const artAge = o => { const n = +((String(o.y).match(/\d{3,4}/) || [0])[0]); return /av\. J/.test(o.y) || n < 1800 ? 0 : n < 1900 ? 1 : 2; };
-const ART_P = [["Avant 1800", "#e9c46a"], ["XIXe", "#2a9d8f"], ["Depuis 1900", "#f4a261"]];
 function artTrip(){
   const seen = countries(), sk = new Set(seen.map(unK)), P = [...new Map([...(UN.d || []).map(c => c.p), ...seen].map(p => [unK(p), p])).values()].filter(p => unK(p) !== "france");
   const by = artMap(ART.d, o => unK(o.pays));
@@ -736,13 +734,12 @@ function artTrip(){
 function renderArt(){
   if(!ART.d) return; requestAnimationFrame(fitW);
   const D = artTrip(), V = D.flatMap(c => c.v), dn = D.filter(c => c.done), T = dn.reduce((a, c) => a + c.L.length, 0), left = T - dn.reduce((a, c) => a + c.v.length, 0);
-  const by = ART_P.map((_, i) => V.filter(o => artAge(o) === i).length);
   const top = [...artMap(V.filter(o => o.a !== "Anonyme"), o => o.a)].sort((a, b) => b[1].length - a[1].length)[0], mus = new Set(V.map(o => o.li)).size;
   // pays actuel s'il reste des peintures à y voir, sinon le prochain pays du voyage qui en a
   const O = (UN.d || []).map(c => unK(c.p)), cur = of('frontiere').map(x => O.indexOf(unK((x.title || '').trim()))).filter(x => x >= 0).pop();
   const next = D.filter(c => O.indexOf(unK(c.p)) >= (cur ?? 0) && c.v.length < c.L.length)[0], nN = next ? next.L.length - next.v.length : 0;
   SUMX('sumArt', 'Peintures vues', V.length, `sur ${pl(T, 'peinture')} dans les pays traversés`,
-    BAR(by.map((n, i) => [n, ART_P[i][1]]).concat([[left, 'rgba(255,255,255,.22)']]).filter(x => x[0] > 0).concat(V.length || left ? [] : [[1, 'rgba(255,255,255,.22)']])) + `<div class="lg">${ART_P.map((p, i) => `<span><b style="background:${p[1]}"></b>${p[0]} ${by[i]}</span>`).join('')}<span><b style="background:#fff"></b>À voir ${left}</span></div>`,
+    BAR([[V.length, '#e9c46a'], [left, 'rgba(255,255,255,.22)']].filter(x => x[0] > 0).concat(V.length || left ? [] : [[1, 'rgba(255,255,255,.22)']])) + `<div class="lg"><span><b style="background:#e9c46a"></b>Vues : ${V.length}</span><span><b style="background:#fff"></b>À voir : ${left}</span></div>`,
     [[String(mus), mus > 1 ? 'musées ou lieux où vous en avez vu' : 'musée ou lieu où vous en avez vu'], [top ? top[0] : '–', top ? `artiste le plus vu (${top[1].length})` : 'artiste le plus vu'], [next ? String(nN) : '–', next ? `${nN > 1 ? 'peintures' : 'peinture'} à voir ${enP(next.p)}` : 'à voir dans la suite du voyage']]);
   if(!D.some(c => c.p === ART.pays)) ART.pays = "";
   const chip = (v, label, n, on) => `<button class="chip" type="button" data-p="${esc(v)}" aria-pressed="${on}">${label}<small>${n}</small></button>`;

@@ -293,7 +293,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='77 (29 déc.)';
+const APPV='78 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -442,7 +442,7 @@ const inco=r=>FI.v?[...new Set([r.from,...stops(r),r.loop?'':r.to].map(n=>String
 /* affichage arrondi à 5 km ; la distance exacte reste enregistrée et sert aux totaux */
 const km5=v=>(v>=5?Math.round(v/5)*5:Math.round(v)).toLocaleString('fr-FR');
 /* tours de la Terre (40 075 km), arrondis vers le bas */
-const tours=k=>(Math.floor(k/40075*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
+const tours=k=>(Math.floor(k/40075*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2});
 const kmL=r=>kok(r)?km5(+r.km)+' km ✓':kmE(r)?'≈ '+km5(kmE(r))+' km':'';
 const polar=()=>+(state.entries.polarsteps||{}).km||0;
 /* Sur place = Polarsteps - trajets au moment de la saisie (sp), puis fixe : chaque nouveau trajet fait avancer le total. */

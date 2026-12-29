@@ -297,7 +297,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='87 (29 déc.)';
+const APPV='88 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -1025,8 +1025,8 @@ function drawFiche(){const Z=FT(),E=FI.et?etapesF().find(e=>e.id===FI.et):null,L
  /* à une étape passée : km sur place estimés, au prorata du nombre de trajets déjà faits */
  const sp=E?Math.round(spOk()*lg.length/legs().length):spOk(),kt=KM(lg)?KM(lg)+sp:0;[[P,lg.length,lg.length>1?'trajets':'trajet'],...(kt?[[P+165,kmT(kt)+' km','soit '+tours(kt)+(kt>=80150?' tours':' tour')+' de la Terre',0,'🌍']]:[]),[kt?P+555:c2+(fw-58)/2,Math.round(tm/60)+' h','en route'],[kt?P+772:P+640,nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([x,n,l,mo,em])=>{if(em){g.font=`800 54px ${FF}`;emo(g,em,x+g.measureText(String(n)).width+34,y-19,38)}txt(String(n),x,y,kt?54:76,800);if(mo){const w=g.measureText(String(n)).width;emo(g,'🌙',x+w+34,y-(kt?19:27),kt?38:42)}txt(l,x,y+44,kt?28:29,400,Z.a(.8))});
  y+=84;g.fillStyle=Z.a(.14);g.fillRect(P,y,W-2*P,2);y+=54;
- /* tous les transports, toujours dans l'ordre de MODES, même à 0 : les fiches faites au fil du voyage restent comparables */
- const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k),H=L=>L.reduce((a,r)=>a+(+r.min||0),0);return{km:KM(L),k:m.k,n:L.length,h:H(L)}}),mxh=Math.max(1,...T.map(t=>t.h));
+ /* tous les transports, même à 0 : les plus longs d'abord (heures, ou jours pour les excursions), puis ceux à 0 dans l'ordre de MODES */
+ const T=MODES.map((m,i)=>{const L=lg.filter(r=>r.type===m.k),S=c=>L.reduce((a,r)=>a+(+r[c]||0),0);return{km:KM(L),k:m.k,i,n:L.length,h:S('min'),j:S('jours')}}).sort((a,b)=>isEx(a.k)-isEx(b.k)||!a.n-!b.n||(isEx(a.k)?b.j-a.j:b.h-a.h)||a.i-b.i),mxh=Math.max(1,...T.map(t=>t.h));
  /* deux parties quand il y a des excursions : trajets (en heures) puis excursions (en jours) */
  const nx=lg.filter(r=>isEx(r.type)).length,head=(t,n)=>{txt(t,P,y+12,36,800);const w=g.measureText(t).width;txt(String(n),P+w+16,y+12,36,500,Z.a(.6));y+=66};let sec='';
  T.forEach(t=>{const sk=isEx(t.k)?'x':'t';if(sk!==sec){if(sec)y+=28;head(sk==='x'?(nx===1?'Excursion':'Excursions'):'Trajets',sk==='x'?nx:lg.length-nx);sec=sk}

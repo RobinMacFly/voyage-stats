@@ -292,7 +292,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='63 (29 déc.)';
+const APPV='64 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -926,6 +926,11 @@ function drawWorld(g,V,vis){g.save();g.beginPath();g.rect(V.x,V.y,V.w,V.h);g.cli
  for(const off of [-1,0,1]){const o=off*FI.m.w;if(o+FI.m.w<V.x0||o>V.x0+V.w/V.k)continue;g.save();g.translate(V.x+(o-V.x0)*V.k,V.y-V.y0*V.k);g.scale(V.k,V.k);g.lineWidth=1.2/V.k;g.strokeStyle='#1c343e';
   FI.m.pays.forEach(p=>{g.fillStyle=vis.has(p.iso)?'#437684':'#29475a';g.fill(p.p);g.stroke(p.p)});g.restore()}g.restore()}
 const flagIso=n=>{const f=[...flag(n)];return f.length===2?f.map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join(''):''};
+/* emoji centré sur (cx,cy) d'après ses pixels : iOS mesure mal la largeur des drapeaux et de l'avion */
+const EMO={};
+function emo(g,t,cx,cy,z){const k=t+z;let e=EMO[k];if(!e){const c=document.createElement('canvas'),S=z*3;c.width=c.height=S;const q=c.getContext('2d',{willReadFrequently:true});q.font=`${z}px ${FF}`;q.textAlign='left';q.textBaseline='alphabetic';q.fillStyle='#fff';q.fillText(t,z*.5,z*2);
+  const d=q.getImageData(0,0,S,S).data;let x0=S,x1=-1,y0=S,y1=-1;for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(d[(y*S+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  e=EMO[k]=x1<0?null:{c,x0,y0,w:x1-x0+1,h:y1-y0+1}}if(e)g.drawImage(e.c,e.x0,e.y0,e.w,e.h,cx-e.w/2,cy-e.h/2,e.w,e.h)}
 function drawFiche(){const R=ficheRoute(),W=1080,P=60,cv=document.createElement('canvas');cv.width=W;cv.height=3000;const g=cv.getContext('2d');
  const O=(UN.d||[]).map(c=>unK(c.p)),rk=c=>{const i=O.indexOf(unK(c));return i<0?99:i},C=countries().map((c,i)=>[c,i]).filter(([c])=>unK(c)!=='france').sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(x=>x[0]);
  const lg=legs(),tm=lg.reduce((a,r)=>a+(+r.min||0),0),nn=lg.filter(r=>r.night).length;
@@ -947,12 +952,17 @@ function drawFiche(){const R=ficheRoute(),W=1080,P=60,cv=document.createElement(
    g.strokeStyle=s.k==='gap'?'rgba(255,255,255,.45)':FCOL[s.k]||'#fff';g.lineWidth=s.k==='gap'?3:5.5;g.setLineDash(s.k==='gap'?[2,9]:s.k==='avion'?[2,11]:[]);g.stroke()});g.setLineDash([]);
   g.fillStyle='#fff';R.pts.forEach(p=>{g.beginPath();g.arc(X(p),Y(p),3.6,0,7);g.fill()});
   [A,B].forEach(p=>{g.beginPath();g.arc(X(p),Y(p),11,0,7);g.fillStyle='#e76f51';g.fill();g.lineWidth=4.5;g.strokeStyle='#fff';g.stroke()});g.restore();y+=h}
- y+=96;const kx=[0,215,420,705,960];[[C.length,C.length>1?'pays traversés':'pays traversé'],[lg.length,lg.length>1?'trajets':'trajet'],[Math.round(tm/60)+' h','en route'],[nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([n,l,mo],i)=>{const x=P+kx[i],kw=kx[i+1]-kx[i];txt(String(n),x,y,76,800,'#fff','left',kw-(mo?75:20));
-  if(mo){const w=g.measureText(String(n)).width;txt('🌙',x+w+14,y-8,42)}txt(l,x,y+44,29,400,'rgba(255,255,255,.8)','left',kw-14)});
- y+=140;const fw=(W-2*P)/8;C.forEach((c,i)=>txt(flag(c),P+(i%8+.5)*fw,y+Math.floor(i/8)*86,60,400,'#fff','center'));y+=Math.ceil(C.length/8)*86;
- const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k);return{k:m.k,n:L.length,h:L.reduce((a,r)=>a+(+r.min||0),0)}}).filter(t=>t.n).sort((a,b)=>(a.k==='van')-(b.k==='van')||b.h-a.h||b.n-a.n),mxh=Math.max(1,...T.map(t=>t.h));y+=6;
- T.forEach(t=>{txt(FEMO[t.k],P+24,y+13,40,400,'#fff','center');txt(ML[t.k],P+66,y+12,33,700);if(t.k==='van'){const d=vanDays();txt(t.n+(d?' · '+jrs(d):''),W-P,y+12,31,600,'rgba(255,255,255,.9)','right',420);y+=62;return}const bx=P+246,bw=W-P-bx-222;g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
-  g.fillStyle=FCOL[t.k];g.beginPath();g.roundRect(bx,y-11,Math.max(24,bw*t.h/mxh),24,12);g.fill();txt(t.n+(t.h?' · '+(t.h<60?t.h+' min':Math.round(t.h/60)+' h'):''),W-P,y+12,31,600,'rgba(255,255,255,.9)','right',208);y+=62});
+ const c2=P+250,fw=(W-P-c2)/8,rows2=Math.max(1,Math.ceil(C.length/8)),fh=82,bh=Math.max(124,rows2*fh);y+=44;
+ // pays : le nombre à gauche, les drapeaux à droite
+ const mid=y+bh/2;txt(String(C.length),P,mid+12,82,800);txt(C.length>1?'pays traversés':'pays traversé',P,mid+54,29,400,'rgba(255,255,255,.8)','left',c2-P-24);
+ C.forEach((c,i)=>emo(g,flag(c),c2+(i%8+.5)*fw,mid+(Math.floor(i/8)-(rows2-1)/2)*fh,58));y+=bh+28;
+ g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=92;
+ [[P,lg.length,lg.length>1?'trajets':'trajet'],[c2+(fw-58)/2,Math.round(tm/60)+' h','en route'],[P+640,nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([x,n,l,mo])=>{txt(String(n),x,y,76,800);if(mo){const w=g.measureText(String(n)).width;emo(g,'🌙',x+w+38,y-27,42)}txt(l,x,y+44,29,400,'rgba(255,255,255,.8)')});
+ y+=84;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=54;
+ const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k);return{k:m.k,n:L.length,h:L.reduce((a,r)=>a+(+r.min||0),0)}}).filter(t=>t.n).sort((a,b)=>(a.k==='van')-(b.k==='van')||b.h-a.h||b.n-a.n),mxh=Math.max(1,...T.map(t=>t.h));
+ T.forEach(t=>{emo(g,FEMO[t.k],P+24,y,40);const bx=P+246,bw=W-P-bx-250;txt(ML[t.k],P+66,y+12,33,700);txt('x'+t.n,bx+bw+22,y+12,32,800);
+  if(t.k==='van'){const d=vanDays();if(d)txt(jrs(d),W-P,y+12,31,500,'rgba(255,255,255,.85)','right',160);y+=62;return}g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
+  g.fillStyle=FCOL[t.k];g.beginPath();g.roundRect(bx,y-11,Math.max(24,bw*t.h/mxh),24,12);g.fill();if(t.h)txt(t.h<60?t.h+' min':Math.round(t.h/60)+' h',W-P,y+12,31,500,'rgba(255,255,255,.85)','right',150);y+=62});
  const H=Math.round(y+18),o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cv,0,0);return{cv:o,R}}
 async function openFiche(){$('dlg').innerHTML='<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>Fiche du voyage</h2><p class="small">Création…</p>';$('dlg').dataset.mode='fiche';$('dlg').classList.remove('one');$('over').classList.add('show');$('dlg').scrollTop=0;
  try{await loadFiche();const{cv,R}=drawFiche();FI.R=R;FI.blob=await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(),'image/png'));if(FI.url)URL.revokeObjectURL(FI.url);FI.url=URL.createObjectURL(FI.blob)}

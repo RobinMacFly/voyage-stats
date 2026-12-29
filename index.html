@@ -138,6 +138,10 @@ ol.list li.wg{grid-template-columns:2.2em minmax(0,1fr) auto 34px;padding-right:
 .dlg .tl{font-size:13px;font-weight:700;color:var(--mut);margin-top:6px}
 .frow{grid-template-columns:1.15em minmax(0,1fr) auto!important;gap:6px!important;padding:10px 8px!important}.frow.wg{grid-template-columns:1.15em minmax(0,1fr) auto 28px!important;padding-right:2px!important}
 .frow .num{font-size:12.5px}
+/* même hauteur de ligne pour les trajets, les frontières et les livres */
+ol.list li.leg,ol.list li.frow,#books ol.list li{height:48px;min-height:0;padding-top:3px!important;padding-bottom:3px!important;overflow:hidden}
+.leg .num,#books .num{font-size:12.5px}.leg .t{font-size:15px;line-height:1.15}.leg .t.one{white-space:nowrap}.leg .dur{font-size:14.5px;line-height:1.2}.leg .kmr{font-size:11.5px;margin-top:0}.leg .kmr .inc{font-size:13px;line-height:1}.leg .mi{height:30px}.leg .grip,.frow .grip,#books .grip{height:40px}
+#books ol.list li button{min-height:0;height:36px;padding-top:0;padding-bottom:0}#books .t{line-height:1.2}#books .a{font-size:12.5px;line-height:1.25}
 .fr2{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:15px}.fr2 .fl{font-size:1.1em;line-height:1}.fr2 .ar{color:var(--mut)}.fr2 .b{font-weight:700}
 .via{font-size:11.5px;font-weight:700;line-height:1.1;text-align:right}
 input[type=month],input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;line-height:42px}
@@ -293,7 +297,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='84 (29 déc.)';
+const APPV='85 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -582,7 +586,7 @@ function renderBudget(){
  $('budget').innerHTML=head+notes+`<h2 class="sec">Ajouter un mois</h2><form class="add one" data-k="budget">${fields('budget')}<button class="pri" type="submit">Enregistrer le mois</button></form>`}
 const TITLES={transport:'Transport',frontieres:'Frontières',budget:'Budget',livres:'Livres',tops:'Tops',notes:'Notes',peintures:'Peintures',unesco:'Unesco'};
 function fitUn(){document.querySelectorAll('.view.on .un-r b,.dlg .un-r b').forEach(b=>{b.className='';const o=()=>b.scrollHeight>b.clientHeight+2;if(o()){b.className='lg2';if(o())b.className='lg2 lg3'}})}
-function fitW(){fitUn();document.querySelectorAll('.view.on #books .t').forEach(t=>{let f=16;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=32;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=18;b.style.fontSize=f+'px';
+function fitW(){fitUn();document.querySelectorAll('.view.on .leg .t').forEach(t=>{t.classList.add('one');let f=15;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}if(t.scrollWidth>t.clientWidth+1){t.classList.remove('one');while(f>10&&t.offsetHeight>f*2.5){f-=.5;t.style.fontSize=f+'px'}}});document.querySelectorAll('.view.on #books .t').forEach(t=>{let f=15;t.style.fontSize=f+'px';while(f>12.5&&t.scrollWidth>t.clientWidth+1){f-=.5;t.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .sb .n').forEach(n=>{let f=32;n.style.fontSize=f+'px';while(f>26&&n.scrollWidth>n.clientWidth){f-=2;n.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .fr2').forEach(l=>{let f=15;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>10&&need()>l.clientWidth-5){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .lg').forEach(l=>{if(!l.lastElementChild)return;let f=12.5;l.style.fontSize=f+'px';const need=()=>l.lastElementChild.getBoundingClientRect().right-l.getBoundingClientRect().left;while(f>9.5&&need()>l.clientWidth-6){f-=.5;l.style.fontSize=f+'px'}});document.querySelectorAll('.view.on .w').forEach(w=>{const b=w.querySelector('b');if(!b)return;let f=18;b.style.fontSize=f+'px';
  while(f>11&&(w.scrollHeight>w.clientHeight+1||b.scrollWidth>b.clientWidth+1)){f--;b.style.fontSize=f+'px'}});const du=[...document.querySelectorAll('.view.on .duo .n')];if(du.length){let f=Math.min(...du.map(e=>parseFloat(getComputedStyle(e).fontSize)));du.forEach(e=>e.style.fontSize=f+'px');const d=du[0].closest('.duo');while(f>22&&d.scrollWidth>d.clientWidth+1){f--;du.forEach(e=>e.style.fontSize=f+'px')}}}
 function showView(){requestAnimationFrame(fitW);$('title').textContent=TITLES[view]||'Carnet';
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===view));
@@ -610,7 +614,7 @@ function renderKeep(){const s=snapForms();render();restoreForms(s)}
 function softRender(){if(typing()){needRender=true;return}renderKeep()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender&&!typing()){needRender=false;renderKeep()}},300));
 function render(){renderTop();renderTabs();renderPanel();renderBooks();renderBudget();renderTops();renderNotes();renderUn();showView()}
-window.addEventListener('resize',()=>requestAnimationFrame(fitW));
+window.addEventListener('resize',()=>requestAnimationFrame(fitW));new MutationObserver(()=>requestAnimationFrame(fitW)).observe($('panel'),{childList:true,subtree:true});
 function read(form,k){
  const f=new FormData(form),o={};
  if(k==='budget'){o.month=f.get('month');o.commun=num(f.get('commun'));o.perso=num(f.get('perso'))||0;
@@ -671,7 +675,7 @@ main.addEventListener('pointerdown',e=>{
   li.classList.remove('drag');li.style.transform='';dragEnd=Date.now();{const ids=[...ol.querySelectorAll('li[data-id]')].map(x=>x.dataset.id);if(ol.dataset.sort==='legs')applyOrder(ids);else applyBookOrder(ids)}};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 main.addEventListener('click',async e=>{const cb=e.target.closest('[data-cp]');if(cb){e.stopPropagation();const r=state.entries[cb.dataset.cp];if(!r)return;const ok=await copyText(bookText(r,+cb.dataset.n));cb.classList.add(ok?'ok':'ko');cb.innerHTML=ok?'✓':'!';msg(ok?'Copié : colle-le dans Polarsteps':'Copie impossible');setTimeout(()=>{cb.classList.remove('ok','ko');cb.innerHTML=CPI;msg('')},1800);return}},true);
-main.addEventListener('click',e=>{const rb=e.target.closest('[data-reo]');if(rb){reorder=!reorder;renderPanel();renderBooks();renderTop();if(!reorder)return;rb.scrollIntoView&&0;return}
+main.addEventListener('click',e=>{const rb=e.target.closest('[data-reo]');if(rb){reorder=!reorder;renderPanel();renderBooks();renderTop();fitW();if(!reorder)return;rb.scrollIntoView&&0;return}
  if(e.target.closest('.grip')||Date.now()-dragEnd<400)return;const li=e.target.closest('li[data-id],.stamp[data-id]');if(li)openEdit(li.dataset.id)});
 main.addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('li[data-id],.stamp[data-id]');if(li)openEdit(li.dataset.id)}});
 $('over').addEventListener('click',e=>{if(e.target.id==='over'||e.target.classList.contains('cancel'))close()});
@@ -1024,7 +1028,7 @@ function drawFiche(){const Z=FT(),E=FI.et?etapesF().find(e=>e.id===FI.et):null,L
   picto(g,t.k,P+25,y,54);const bx=P+246,kr=kt?190:0,bw=W-P-bx-(kt?392:250);if(t.km)txt(kmT(t.km)+' km',W-P,y+12,31,700,Z.ink,'right',180);txt(ML[t.k],P+66,y+12,33,700);txt('x'+t.n,bx+bw+22,y+12,32,800);
   if(isEx(t.k)){const d=lg.filter(r=>r.type===t.k).reduce((a,r)=>a+(+r.jours||0),0);if(d)txt(jrs(d),W-P-kr,y+12,31,500,Z.a(.85),'right',160);y+=62;return}g.fillStyle=Z.a(.16);g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
   g.fillStyle=Z.c[t.k];g.beginPath();g.roundRect(bx,y-11,Math.max(24,bw*t.h/mxh),24,12);g.fill();if(t.h)txt(t.h<60?t.h+' min':Math.round(t.h/60)+' h',W-P-kr,y+12,31,500,Z.a(.85),'right',150);y+=62});
- if(kt&&sp){y+=28;txt('Sur place',P,y+12,36,800);const w=g.measureText('Sur place').width;['pied','taxi','tuk','bus'].forEach((k,i)=>picto(g,k,P+w+50+i*66,y,52,Z.gris));if(E)txt('estimation',P+w+294,y+12,30,500,Z.a(.6));txt(kmT(sp)+' km',W-P,y+12,31,700,Z.ink,'right',180);y+=62}
+ if(kt&&sp){y+=28;txt('Sur place',P,y+12,36,800);const w=g.measureText('Sur place').width;/* même espace visible entre les pictos, quelle que soit leur largeur */let px=P+w+24;[['pied',22,70],['taxi',5,91],['tuk',4,92],['bus',2,94]].forEach(([k,a,b])=>{const z=52/96;picto(g,k,px-a*z+26,y,52,Z.gris);px+=(b-a)*z+18});if(E)txt('estimation',px+4,y+12,30,500,Z.a(.6));txt(kmT(sp)+' km',W-P,y+12,31,700,Z.ink,'right',180);y+=62}
  const H=Math.round(y+18),o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cv,0,0);return{cv:o,R,E,titre:A&&B&&kmD(A,B)>25?`${de(cl(A.n))} à ${cl(B.n)}`:'Notre voyage'}}
 function ficheChoix(){const S=etapesF();if(!S.length)return '';const nm=new Map(countries().map(c=>[flagIso(c),c])),G=[];S.forEach(e=>{const p=nm.get(e.iso)||'Autres',g=G[G.length-1];if(g&&g.p===p)g.e.push(e);else G.push({p,e:[e]})});
  const M=of('budget').map(r=>r.month).filter(Boolean).sort()[0],now=new Date(),mo=[];let[y,m]=M?M.split('-').map(Number):[now.getFullYear(),1];for(let i=0;i<36&&y*12+m<=now.getFullYear()*12+now.getMonth()+1;i++){mo.push(y+'-'+String(m).padStart(2,'0'));if(++m>12){m=1;y++}}

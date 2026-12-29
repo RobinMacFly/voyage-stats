@@ -293,7 +293,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='67 (29 déc.)';
+const APPV='68 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -677,7 +677,7 @@ $('dlg').addEventListener('click',async e=>{
  if(e.target.id==='syncNow'){close();sync()}
  if(e.target.id==='expBtn')doExport();
  if(e.target.id==='kmCopy'){const b=e.target,t='Vérifie les km de ces trajets (appli Stats). Réponds avec une ligne par trajet : transport | départ | arrivée | km\n\n'+kmTodo().map(r=>kmLine(r)+(stops(r).length?' | via '+stops(r).join(', '):'')).join('\n')+'\n\nTotal actuel : '+kmT(KM(legs()))+' km'+(polar()?' · Polarsteps : '+polar()+' km':'');b.textContent=await copyText(t)?'Copié ! Colle-le à Claude':'Copie impossible';return}
- if(e.target.id==='kmSave'){const{n,na,ko}=kmImport($('kmIn').value),t=(n+na?n+(n>1?' trajets vérifiés.':' trajet vérifié.')+(na?' '+na+(na>1?' estimations enregistrées.':' estimation enregistrée.'):''):'Aucun trajet reconnu dans ce texte.')+(ko.length?' Non reconnus : '+ko.join(', ')+'.':'');if(n+na)$('kmBox').outerHTML=kmBox();$('kmMsg').textContent=t}});
+ if(e.target.id==='kmSave'){const li=lieuImport($('kmIn').value),{n,na,ko}=kmImport(li.t),t=(li.n?li.n+(li.n>1?' lieux placés. ':' lieu placé. '):'')+(n+na?n+(n>1?' trajets vérifiés.':' trajet vérifié.')+(na?' '+na+(na>1?' estimations enregistrées.':' estimation enregistrée.'):''):li.n?'':'Aucun trajet reconnu dans ce texte.')+(ko.length?' Non reconnus : '+ko.join(', ')+'.':'');if(n+na+li.n)$('kmBox').outerHTML=kmBox();$('kmMsg').textContent=t}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='polarIn'){const v=num(e.target.value);if(v>0)put('polarsteps',{type:'polar',km:Math.round(v)});else if(polar())del('polarsteps');$('polarMsg').innerHTML=polarTxt();return}
  if(e.target.id==='posIn'&&edit){const v=parseInt(e.target.value,10);if(v>=1)moveTo(edit.id,v-1);else posUI()}});
 main.addEventListener('click',e=>{const t=e.target.closest('[data-top]');if(t){openTop(t.dataset.top);return}
@@ -726,6 +726,8 @@ function kmBox(){const L=legs(),T=kmTodo(),k=KM(L),p=polar(),no=L.filter(r=>!kmV
  <p class="kml" id="polarMsg">${polarTxt()}</p></div>`}
 function polarTxt(){const p=polar(),k=KM(legs());return !p||!k?'':p>=k?`Sur place : <b>≈ ${kmT(p-k)} km</b> (visites, taxis, scooters)`:`Vos trajets dépassent Polarsteps de ${kmT(k-p)} km.`}
 const kmLine=r=>[r.type,r.from,r.loop?'boucle':r.to||'?'].join(' | ');
+/* lignes « lieu | nom | latitude | longitude » : positions des lieux inconnus */
+function lieuImport(t){let n=0;t=t.split('\n').filter(l=>{const a=l.split('|').map(x=>x.trim());if(a[0].toLowerCase()!=='lieu')return true;const la=parseFloat((a[2]||'').replace(',','.')),lo=parseFloat((a[3]||'').replace(',','.'));if(!a[1]||!(Math.abs(la)<=85)||!(Math.abs(lo)<=180))return true;put('lieu-'+slug(a[1]),{type:'lieu',nom:a[1],lat:+la.toFixed(4),lon:+lo.toFixed(4)});n++;return false}).join('\n');return{n,t}}
 function kmImport(t){const M=new Map();legs().forEach(r=>{const k=ksig(r);M.has(k)?M.get(k).push(r):M.set(k,[r])});let n=0,na=0,ko=[];const now=Date.now();
  t.split('\n').forEach(l=>{const c=l.split('|').map(x=>x.trim());if(c.length<4||!KDEF[nz(c[0])])return;const ap=/[≈~]/.test(c[3]),km=num(c[3].replace(/km.*$/i,'').replace(/[^\d.,]/g,''));
   const L=M.get([nz(c[0]),nz(c[1]),nz(c[2])].join('|'));if(!(km>0)||!L){ko.push(c[1]+' → '+c[2]);return}
@@ -1010,7 +1012,7 @@ async function openFiche(){$('dlg').innerHTML='<button type="button" class="canc
  $('dlg').innerHTML=`<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>Fiche du voyage</h2>
  <img class="fi-img" src="${FI.url}" alt="Carte du voyage, pays et transports">
  <button type="button" class="pri" id="fiShare">Partager ou enregistrer</button>
- ${ms.length?`<div class="fi-miss"><b>${ms.length>1?ms.length+' lieux inconnus':'1 lieu inconnu'}</b><span>L'appli ne sait pas où ${ms.length>1?'ils sont':'il est'} : touche pour placer.</span>${ms.map(n=>`<button type="button" data-lieu="${esc(n)}">📍 ${esc(n)}</button>`).join('')}</div>`:''}
+ ${ms.length?`<div class="fi-miss"><b>${ms.length>1?ms.length+' lieux inconnus':'1 lieu inconnu'}</b><span>L'appli ne sait pas où ${ms.length>1?'ils sont':'il est'} : touche pour placer. Ou demande ${ms.length>1?'leurs positions':'sa position'} à Claude et colle sa réponse dans Réglages, Kilomètres.</span>${ms.map(n=>`<button type="button" data-lieu="${esc(n)}">📍 ${esc(n)}</button>`).join('')}</div>`:''}
  ${FI.R.names.size?`<label>Une ville est mal placée ?<select id="fiFix"><option value="">Choisir la ville à déplacer</option>${[...FI.R.names.keys()].filter(n=>!FI.R.miss.has(n)).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>`:''}
  <p class="small">Pointillé gris : un trajet manque entre deux villes. Villes : GeoNames.</p>`}
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};

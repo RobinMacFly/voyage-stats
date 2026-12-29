@@ -293,7 +293,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='71 (29 déc.)';
+const APPV='72 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -1001,10 +1001,13 @@ function drawFiche(){const R=ficheRoute(),W=1080,P=60,cv=document.createElement(
  const mid=y+bh/2;txt(String(C.length),P,mid+12,82,800);txt(C.length>1?'pays traversés':'pays traversé',P,mid+54,29,400,'rgba(255,255,255,.8)','left',c2-P-24);
  C.forEach((c,i)=>emo(g,flag(c),c2+(i%8+.5)*fw,mid+(Math.floor(i/8)-(rows2-1)/2)*fh,58));y+=bh+28;
  g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=92;
- const kt=KM(lg);[[P,lg.length,lg.length>1?'trajets':'trajet'],...(kt?[[P+165,'≈ '+kmT(kt)+' km','parcourus']]:[]),[kt?P+555:c2+(fw-58)/2,Math.round(tm/60)+' h','en route'],[kt?P+772:P+640,nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([x,n,l,mo])=>{txt(String(n),x,y,kt?54:76,800);if(mo){const w=g.measureText(String(n)).width;emo(g,'🌙',x+w+34,y-(kt?19:27),kt?38:42)}txt(l,x,y+44,kt?28:29,400,'rgba(255,255,255,.8)')});
+ const kt=KM(lg);[[P,lg.length,lg.length>1?'trajets':'trajet'],...(kt?[[P+165,kmT(kt)+' km','parcourus']]:[]),[kt?P+555:c2+(fw-58)/2,Math.round(tm/60)+' h','en route'],[kt?P+772:P+640,nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([x,n,l,mo])=>{txt(String(n),x,y,kt?54:76,800);if(mo){const w=g.measureText(String(n)).width;emo(g,'🌙',x+w+34,y-(kt?19:27),kt?38:42)}txt(l,x,y+44,kt?28:29,400,'rgba(255,255,255,.8)')});
  y+=84;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=54;
  const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k);return{km:KM(L),k:m.k,n:L.length,h:L.reduce((a,r)=>a+(+r.min||0),0)}}).filter(t=>t.n).sort((a,b)=>isEx(a.k)-isEx(b.k)||b.h-a.h||b.n-a.n),mxh=Math.max(1,...T.map(t=>t.h));
- T.forEach(t=>{emo(g,FEMO[t.k],P+24,y,40);const bx=P+246,kr=kt?190:0,bw=W-P-bx-(kt?392:250);if(t.km)txt(kmT(t.km)+' km',W-P,y+12,31,700,'#fff','right',180);txt(ML[t.k],P+66,y+12,33,700);txt('x'+t.n,bx+bw+22,y+12,32,800);
+ /* deux parties quand il y a des excursions : trajets (en heures) puis excursions (en jours) */
+ const nx=lg.filter(r=>isEx(r.type)).length,head=(t,n)=>{txt(t,P,y+12,36,800);const w=g.measureText(t).width;txt(String(n),P+w+16,y+12,36,500,'rgba(255,255,255,.6)');y+=66};let sec='';
+ T.forEach(t=>{const sk=isEx(t.k)?'x':'t';if(nx&&sk!==sec){if(sec){y+=4;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=54}head(sk==='x'?(nx>1?'Excursions':'Excursion'):'Trajets',sk==='x'?nx:lg.length-nx);sec=sk}
+  emo(g,FEMO[t.k],P+24,y,40);const bx=P+246,kr=kt?190:0,bw=W-P-bx-(kt?392:250);if(t.km)txt(kmT(t.km)+' km',W-P,y+12,31,700,'#fff','right',180);txt(ML[t.k],P+66,y+12,33,700);txt('x'+t.n,bx+bw+22,y+12,32,800);
   if(isEx(t.k)){const d=exDays(t.k);if(d)txt(jrs(d),W-P-kr,y+12,31,500,'rgba(255,255,255,.85)','right',160);y+=62;return}g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
   g.fillStyle=FCOL[t.k];g.beginPath();g.roundRect(bx,y-11,Math.max(24,bw*t.h/mxh),24,12);g.fill();if(t.h)txt(t.h<60?t.h+' min':Math.round(t.h/60)+' h',W-P-kr,y+12,31,500,'rgba(255,255,255,.85)','right',150);y+=62});
  const H=Math.round(y+18),o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cv,0,0);return{cv:o,R}}

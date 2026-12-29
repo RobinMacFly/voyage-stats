@@ -167,6 +167,10 @@ form:not(:has([name=solo]:checked)) label.solo{display:none}
 .bnav button.on{color:var(--lk);font-weight:700}
 @media(min-width:620px){.bnav button{flex-basis:0}}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+/* Van / 4x4 */
+form:not(.isvan) .vo,form.isvan [name=dur],form.isvan .nv,form.isloop [name=to]{display:none}
+form .wide,form.isloop [name=from]{grid-column:1/-1}textarea.wide{display:block;width:100%;box-sizing:border-box;min-height:64px;height:auto;padding:10px 14px;font:inherit;font-size:16px;line-height:1.35;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;resize:none}
+form:not(.isvan) textarea.vo{display:none}.lp{color:var(--tq);font-weight:650;white-space:nowrap}
 /* Fiche du voyage */
 .fi-img{width:100%;border-radius:14px;display:block;min-height:120px;background:#1c343e}
 .fi-map{width:100%;aspect-ratio:1;border-radius:14px;display:block;touch-action:manipulation}
@@ -276,7 +280,7 @@ form:not(:has([name=solo]:checked)) label.solo{display:none}
 <script id="seed" type="application/json">{"entries":{},"deleted":{}}</script>
 <script>
 {
-const TYPES=[{k:'train',l:'Trains'},{k:'bus',l:'Bus'},{k:'stop',l:'Auto-stop'},{k:'bateau',l:'Bateau'},{k:'avion',l:'Avion'},{k:'van',l:'Van'},{k:'frontiere',l:'Frontières'},{k:'livre',l:'Livres'}];
+const TYPES=[{k:'train',l:'Trains'},{k:'bus',l:'Bus'},{k:'stop',l:'Auto-stop'},{k:'bateau',l:'Bateau'},{k:'avion',l:'Avion'},{k:'van',l:'Van / 4x4'},{k:'frontiere',l:'Frontières'},{k:'livre',l:'Livres'}];
 const MODES=TYPES.slice(0,6);
 const STC=['#264653','#e76f51','#2a9d8f','#e9c46a','#e97c61','#f4a261'],STT=['#fff','#fff','#fff','#264653','#fff','#264653'];
 const FILE='carnet-data.json',BR='donnees',API='https://api.github.com';
@@ -288,13 +292,13 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='62 (29 déc.)';
+const APPV='63 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
 const isLeg=r=>MODES.some(m=>m.k===r.type);
 const legs=()=>rows().filter(isLeg).sort((a,b)=>(a.o??1e9)-(b.o??1e9)||(a.u||0)-(b.u||0));
-const ML={train:'Train',bus:'Bus',stop:'Auto-stop',bateau:'Bateau',avion:'Avion',van:'Van'};
+const ML={train:'Train',bus:'Bus',stop:'Auto-stop',bateau:'Bateau',avion:'Avion',van:'Van / 4x4'};
 const MI={train:'<path d="M7 2.5h10a3.5 3.5 0 0 1 3.5 3.5v8.5a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5V6A3.5 3.5 0 0 1 7 2.5z"/><path d="M7 6h10v4.5H7z" fill="#fff"/><circle cx="8" cy="13.6" r="1.2" fill="#fff"/><circle cx="16" cy="13.6" r="1.2" fill="#fff"/><path d="M7.5 17 5 22M16.5 17l2.5 5M6.2 19.6h11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
  bus:'<path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h13.8l3.7 4.8V16a1 1 0 0 1-1 1H2z"/><path d="M3.8 6h3.7v3.5H3.8zM9.2 6h4v3.5h-4zM15 6h2.6l2.3 3.5H15z" fill="#fff"/><circle cx="7" cy="17" r="2.6"/><circle cx="17" cy="17" r="2.6"/><circle cx="7" cy="17" r="1" fill="#fff"/><circle cx="17" cy="17" r="1" fill="#fff"/>',
  stop:'<path d="M3.5 10.5h3.8V21H3.5zM8.6 10.5l4-7.2c1.9 0 3.2 1.4 2.6 3.6l-.9 3.1h5.4a2.3 2.3 0 0 1 2.2 2.8l-1.5 6.5A2.3 2.3 0 0 1 18.2 21H8.6z"/>',
@@ -389,11 +393,11 @@ function renderTop(){
  const SUM=(id,l,n,sub,viz,ws)=>{$(id).innerHTML=`<div class="sb"><div class="l">${l}</div><div class="n">${esc(n)}</div><div class="s">${sub}</div><div class="viz">${viz}</div></div><div class="w3">${ws.map(w=>W(w[0],w[1])).join('')}</div>`};
  const MC=MCOL;
  const ms=MODES.map(m=>({...m,t:of(m.k).reduce((s,r)=>s+(+r.min||0),0)})).filter(m=>m.t>0).sort((a,b)=>b.t-a.t);
- const longest=legs.slice().sort((a,b)=>(b.min||0)-(a.min||0))[0],trm=ms.find(m=>m.k==='train');
+ const longest=legs.filter(r=>r.type!=='van').sort((a,b)=>(b.min||0)-(a.min||0))[0],trm=ms.find(m=>m.k==='train');
  SUM('sumTr','Heures passées à bouger',Math.round(tot/60)+' h',legs.length+' trajets · '+(Math.round(tot/60/24*10)/10).toLocaleString('fr-FR')+' jours non-stop',
   (()=>{const big=ms.filter((m,i)=>i<3&&m.t/tot>=.04),small=ms.filter(m=>!big.includes(m)),st=small.reduce((a,m)=>a+m.t,0);
   return BAR(big.map(m=>[m.t,MC[m.k]]).concat(st?[[st,'#9aa5ad']]:[]))+`<div class="lg">${big.map(m=>`<span><b style="background:${MC[m.k]}"></b>${({stop:'Stop'})[m.k]||ML[m.k]} ${Math.round(m.t/60)} h</span>`).join('')}${st?`<span><b style="background:#9aa5ad"></b>Autres ${Math.round(st/60)} h</span>`:''}</div>`})(),
-  [[longest?fmt(longest.min):'–',longest?'plus long : '+esc(longest.from)+' → '+esc(longest.to||'?'):'plus long trajet'],[legs.length?fmt(Math.round(tot/legs.length)):'–','en moyenne par trajet'],(()=>{const nl=legs.filter(r=>r.night),nh=nl.reduce((a,r)=>a+(+r.min||0),0);return [nl.length,nl.length?(nl.length>1?'trajets':'trajet')+' de nuit · '+Math.round(nh/60)+' h':'trajet de nuit']})()]);
+  [[longest?fmt(longest.min):'–',longest?'plus long : '+esc(longest.from)+' → '+esc(longest.to||'?'):'plus long trajet'],(()=>{const n=of('van').length,d=vanDays();return [d,(d>1?'jours':'jour')+' en van ou 4x4'+(n?' · '+n+(n>1?' excursions':' excursion'):'')]})(),(()=>{const nl=legs.filter(r=>r.night),nh=nl.reduce((a,r)=>a+(+r.min||0),0);return [nl.length,nl.length?(nl.length>1?'trajets':'trajet')+' de nuit · '+Math.round(nh/60)+' h':'trajet de nuit']})()]);
  const fr=of('frontiere'),cnt={};fr.forEach(r=>{const n=(r.title||'').trim();if(n&&!TERR.includes(nk(n)))cnt[n]=(cnt[n]||0)+1});
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0],last=fr[fr.length-1];
  SUM('sumFr','Frontières passées',fr.length,fr.filter(r=>(r.via||'terre')==='terre').length+' par la terre · depuis Paris',`<div class="dts">${fr.slice(-34).map((r,i,a)=>`<svg viewBox="0 0 24 24" class="${i===a.length-1?'last':''}" aria-hidden="true"><path d="M6 22V3"/><path d="M6 4h12l-3 4.5L18 13H6z" class="f"/></svg>`).join('')}</div>`,
@@ -416,6 +420,12 @@ const mLabel=m=>{const[y,mm]=String(m||'').split('-');return mm?MOIS[+mm-1]+' '+
 const dim=m=>{const[y,mm]=String(m).split('-').map(Number);return new Date(y,mm,0).getDate()};
 const num=v=>{const x=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null};
 function calc(r){const sd=+r.soloDays||0,tot=(+r.commun||0)+(+r.perso||0)+(+r.soloAmt||0),d=r.days||dim(r.month),pd=2*(d-sd)+sd,pj=pd>0?tot/pd:0;return{tot,days:d,pd,sd,pj,pm:pj*dim(r.month),partial:!!r.days}}
+/* Van / 4x4 : une ligne par excursion, comptée en jours (jours) et jamais en heures ; loop = boucle ; etapes = « A, B, C » (facultatif). */
+const stops=r=>r.type==='van'?String(r.etapes||'').split(/[,;→\n]+/).map(x=>x.trim()).filter(Boolean):[];
+const jrs=n=>n+(n>1?' jours':' jour'),vanDays=()=>of('van').reduce((a,r)=>a+(+r.jours||0),0);
+function vanUI(f){if(!f||!f.elements||!f.elements.vdays)return;const m=f.elements.mode,v=m?m.value==='van':f.dataset.k==='van'||(f.id==='dlg'&&edit&&edit.type==='van');f.classList.toggle('isvan',!!v);f.classList.toggle('isloop',!!v&&f.elements.loop.checked)}
+const vanAll=()=>document.querySelectorAll('form').forEach(vanUI);
+document.addEventListener('change',e=>{if(e.target.form&&(e.target.name==='mode'||e.target.name==='loop'))vanUI(e.target.form)});
 function fields(k,r={}){
  if(k==='budget'){const pr=!!r.days;return `<label>Mois<input name="month" type="month" required value="${esc(r.month||new Date().toISOString().slice(0,7))}"></label>
  <label>Dépenses compte commun (€)<input name="commun" inputmode="decimal" required placeholder="ex. 2350" value="${r.commun!=null?esc(String(r.commun).replace('.',',')):''}"></label>
@@ -431,7 +441,7 @@ function fields(k,r={}){
  if(k==='livre')return `<select name="reader" aria-label="Lecteur"><option value="robin"${r.reader==='robin'?' selected':''}>Robin</option><option value="eleonore"${r.reader==='eleonore'?' selected':''}>Eléonore</option>${r.id?'':'<option value="both">Les deux</option>'}</select><input name="title" placeholder="Titre" required value="${esc(r.title)}"><input name="author" placeholder="Auteur" value="${esc(r.author)}">`;
  if(k==='frontiere')return `<input name="title" placeholder="Pays d'entrée" required value="${esc(r.title)}"><select name="via" aria-label="Comment">${Object.entries(FM).map(([k2,v])=>`<option value="${k2}"${(r.via||'terre')===k2?' selected':''}>${v[0][0].toUpperCase()+v[0].slice(1)}</option>`).join('')}</select>`;
  const sel=(k==='leg'||(r.id&&isLeg(r)))?`<select name="mode" aria-label="Moyen de transport">${MODES.map(m=>`<option value="${m.k}"${(r.type||'train')===m.k?' selected':''}>${ML[m.k]}</option>`).join('')}</select>`:'';
- return `<input name="from" placeholder="Départ" required value="${esc(r.from)}"><input name="to" placeholder="Arrivée" value="${esc(r.to)}"><input name="dur" placeholder="Durée (ex. 4h30)" value="${r.min?esc(fmt(r.min).replace(/ /g,'')):''}">`+sel+`<label class="part"><input type="checkbox" name="night"${r.night?' checked':''}> Trajet de nuit (train, bus, bateau…)</label>`}
+ return `<input name="from" placeholder="Départ" required value="${esc(r.from)}"><input name="to" placeholder="Arrivée" value="${r.loop?'':esc(r.to)}"><input name="dur" placeholder="Durée (ex. 4h30)" value="${r.min?esc(fmt(r.min).replace(/ /g,'')):''}"><input name="vdays" class="vo" type="number" inputmode="numeric" min="1" max="366" placeholder="Jours (ex. 6)" aria-label="Nombre de jours" value="${r.jours?esc(r.jours):''}">`+sel+`<label class="part vo"><input type="checkbox" name="loop"${r.loop?' checked':''}> Boucle (retour au point de départ)</label><textarea name="etapes" class="vo wide" rows="2" aria-label="Étapes" placeholder="Étapes (facultatif), séparées par des virgules">${esc(r.etapes)}</textarea><label class="part nv"><input type="checkbox" name="night"${r.night?' checked':''}> Trajet de nuit (train, bus, bateau…)</label>`}
 let reorder=false;
 const ISO={"afghanistan":"AF","afrique du sud":"ZA","albanie":"AL","algerie":"DZ","allemagne":"DE","andorre":"AD","angola":"AO","arabie saoudite":"SA","argentine":"AR","armenie":"AM","australie":"AU","autriche":"AT","azerbaidjan":"AZ","bangladesh":"BD","belgique":"BE","benin":"BJ","bhoutan":"BT","bielorussie":"BY","birmanie":"MM","myanmar":"MM","bolivie":"BO","bosnie-herzegovine":"BA","botswana":"BW","bresil":"BR","brunei":"BN","bulgarie":"BG","burkina faso":"BF","cambodge":"KH","cameroun":"CM","canada":"CA","chili":"CL","chine":"CN","chypre":"CY","colombie":"CO","coree du sud":"KR","costa rica":"CR","croatie":"HR","cuba":"CU","danemark":"DK","egypte":"EG","emirats arabes unis":"AE","equateur":"EC","espagne":"ES","estonie":"EE","etats-unis":"US","ethiopie":"ET","fidji":"FJ","finlande":"FI","france":"FR","georgie":"GE","ghana":"GH","grece":"GR","guatemala":"GT","hongrie":"HU","hong-kong":"HK","hong kong":"HK","inde":"IN","indonesie":"ID","iran":"IR","irak":"IQ","irlande":"IE","islande":"IS","israel":"IL","italie":"IT","japon":"JP","jordanie":"JO","kazakhstan":"KZ","kenya":"KE","kirghizistan":"KG","kosovo":"XK","laos":"LA","lettonie":"LV","liban":"LB","lituanie":"LT","luxembourg":"LU","macedoine du nord":"MK","madagascar":"MG","malaisie":"MY","maldives":"MV","malte":"MT","maroc":"MA","mexique":"MX","moldavie":"MD","mongolie":"MN","montenegro":"ME","nepal":"NP","nicaragua":"NI","norvege":"NO","nouvelle-zelande":"NZ","oman":"OM","ouzbekistan":"UZ","pakistan":"PK","panama":"PA","paraguay":"PY","pays-bas":"NL","perou":"PE","philippines":"PH","pologne":"PL","portugal":"PT","qatar":"QA","republique tcheque":"CZ","tchequie":"CZ","roumanie":"RO","royaume-uni":"GB","russie":"RU","senegal":"SN","serbie":"RS","singapour":"SG","slovaquie":"SK","slovenie":"SI","sri lanka":"LK","suede":"SE","suisse":"CH","taiwan":"TW","tadjikistan":"TJ","tanzanie":"TZ","thailande":"TH","timor oriental":"TL","tunisie":"TN","turkmenistan":"TM","turquie":"TR","ukraine":"UA","uruguay":"UY","venezuela":"VE","vietnam":"VN","viet nam":"VN","zambie":"ZM","zimbabwe":"ZW","macao":"MO","papouasie-nouvelle-guinee":"PG","vanuatu":"VU","samoa":"WS","tonga":"TO","nouvelle-caledonie":"NC","polynesie francaise":"PF"};
 const flag=n=>{const k=String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');const c=ISO[k]||ISO[k.replace(/-/g,' ')]||ISO[k.replace(/ /g,'-')];return c?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🏳️'};
@@ -456,14 +466,15 @@ function item(r,i,extra=''){
  let main,side=extra;
  if(r.type==='livre')main=`<div class="t">${esc(r.title)}</div><div class="a">${esc(r.author)}</div>`;
  else if(r.type==='frontiere')main=`<div class="t">${esc(r.title)}</div>`;
- else{return `<li data-id="${esc(r.id)}" tabindex="0" class="leg${reorder&&tab==='all'?'':' nogrip'}" style="border-left:5px solid ${MCOL[r.type]}"><span class="num">${i+1}</span>${micon(r.type)}<div><div class="t">${esc(r.from)} → ${esc(r.to||'?')}</div></div><span class="dur">${r.night?'<svg class="moon" viewBox="0 0 24 24" aria-label="de nuit"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>':''}${r.min?fmt(r.min):'?'}</span>${reorder&&tab==='all'?GRIP:''}</li>`}
+ else{return `<li data-id="${esc(r.id)}" tabindex="0" class="leg${reorder&&tab==='all'?'':' nogrip'}" style="border-left:5px solid ${MCOL[r.type]}"><span class="num">${i+1}</span>${micon(r.type)}<div><div class="t">${esc(r.from)} ${r.loop?'<span class="lp">↻ boucle</span>':'→ '+esc(r.to||'?')}</div></div><span class="dur">${r.night?'<svg class="moon" viewBox="0 0 24 24" aria-label="de nuit"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>':''}${r.type==='van'&&r.jours?r.jours+' j':r.min?fmt(r.min):'?'}</span>${reorder&&tab==='all'?GRIP:''}</li>`}
  const g=reorder&&r.type==='livre';return `<li data-id="${esc(r.id)}" tabindex="0"${g?' class="wg"':''}><span class="num">${i+1}</span><div>${main}</div><span>${side}</span>${g?GRIP:''}</li>`}
 function addForm(k){return `<form class="add" data-k="${k}">${fields(k)}<button class="pri" type="submit">Ajouter</button></form>`}
 function renderPanel(){
  if(document.querySelector('#panel li.drag'))return;
  const L=tab==='all'?legs():legs().filter(r=>r.type===tab);
  $('panel').innerHTML=addForm(tab==='all'?'leg':tab)+(L.length?`<ol class="list" data-sort="legs">${L.map((r,i)=>item(r,i)).join('')}</ol>`:'<div class="empty">Rien pour l\'instant</div>')+
-  (tab==='all'&&L.length>1?`<div class="reo"><button type="button" data-reo="1" class="${reorder?'on':''}">${reorder?'Terminer':'Modifier l\'ordre des trajets'}</button>${reorder?'<span class="small">Glisse les lignes avec la poignée à droite</span>':''}</div>`:'')}
+  (tab==='van'&&L.length?`<p class="small" style="text-align:center">${L.length} excursion${L.length>1?'s':''} · ${jrs(vanDays())}</p>`:'')+
+  (tab==='all'&&L.length>1?`<div class="reo"><button type="button" data-reo="1" class="${reorder?'on':''}">${reorder?'Terminer':'Modifier l\'ordre des trajets'}</button>${reorder?'<span class="small">Glisse les lignes avec la poignée à droite</span>':''}</div>`:'');vanAll()}
 // Bouton « copier pour Polarsteps » : met dans le presse-papiers « Livre 14 terminé pour Eléonore : Titre de Auteur → »
 const CPI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.2"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/></svg>';
 const CPB=(id,n)=>`<button type="button" class="cp" data-cp="${esc(id)}" data-n="${n}" aria-label="Copier le texte pour Polarsteps">${CPI}</button>`;
@@ -573,7 +584,7 @@ function snapForms(){const s={};fforms().forEach(f=>[...f.elements].forEach(el=>
  else if(el.tagName==='SELECT'){if([...el.options].some(o=>o.selected!==o.defaultSelected))s[fkey(f,el)]={v:el.value}}
  else if(el.value!==el.defaultValue)s[fkey(f,el)]={v:el.value}}));return s}
 function restoreForms(s){if(!Object.keys(s).length)return;fforms().forEach(f=>[...f.elements].forEach(el=>{const x=el.name&&s[fkey(f,el)];if(!x)return;
- if('c' in x){el.checked=x.c;el.dispatchEvent(new Event('change',{bubbles:true}))}else el.value=x.v}))}
+ if('c' in x){el.checked=x.c;el.dispatchEvent(new Event('change',{bubbles:true}))}else el.value=x.v}));vanAll()}
 function renderKeep(){const s=snapForms();render();restoreForms(s)}
 function softRender(){if(typing()){needRender=true;return}renderKeep()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender&&!typing()){needRender=false;renderKeep()}},300));
@@ -591,7 +602,11 @@ function read(form,k){
  if(k==='bnote'){o.text=(f.get('text')||'').trim();o.amount=num(f.get('amount'));o.month=f.get('month')||'';if(!o.text){msg('Écris de quoi il s\'agit.');return null}msg('');return o}
  if(k==='livre'){o.title=(f.get('title')||'').trim();o.author=(f.get('author')||'').trim();o.reader=f.get('reader')}
  else if(k==='frontiere'){o.title=(f.get('title')||'').trim();o.via=f.get('via')||'terre'}
- else{if(f.get('mode'))o.type=f.get('mode');o.night=!!f.get('night');o.from=(f.get('from')||'').trim();o.to=(f.get('to')||'').trim();const m=parseDur(f.get('dur'));if(m===null){msg('Durée non comprise : écris par ex. 4h30, 45min ou 2');return null}o.min=m}
+ else{if(f.get('mode'))o.type=f.get('mode');o.night=!!f.get('night');o.from=(f.get('from')||'').trim();o.to=(f.get('to')||'').trim();
+  if((o.type||k)==='van'){const d=parseInt(f.get('vdays'),10);if(!(d>=1)){msg('Indique le nombre de jours de l\'excursion.');return null}
+   o.jours=d;o.loop=!!f.get('loop');if(o.loop)o.to=o.from;else if(!o.to){msg('Indique l\'arrivée, ou coche « Boucle ».');return null}
+   o.etapes=(f.get('etapes')||'').split(/[,;→\n]+/).map(x=>x.trim()).filter(Boolean).join(', ');o.min=0;o.night=false;msg('');return o}
+  o.jours=null;o.loop=false;o.etapes='';const m=parseDur(f.get('dur'));if(m===null){msg('Durée non comprise : écris par ex. 4h30, 45min ou 2');return null}o.min=m}
  msg('');return o}
 const nextN=k=>Math.max(0,...of(k).map(r=>+r.n||0))+1;
 
@@ -614,7 +629,7 @@ function posUI(){const b=$('posBox');if(!b||!edit)return;const L=plist(edit),i=L
 function openEdit(id){const r=rows().find(x=>x.id===id);if(!r)return;edit=r;
  const mv=reorder&&((isLeg(r)&&view==='transport'&&tab==='all')||r.type==='frontiere'||r.type==='livre')?`<div class="pos" id="posBox"><span>Position${isLeg(r)?' (tous trajets)':''}</span><input id="posIn" type="number" inputmode="numeric" min="1" aria-label="Position dans la liste"><span>/ <b id="posTot"></b></span><button type="button" id="up" aria-label="Monter">↑</button><button type="button" id="down" aria-label="Descendre">↓</button></div>`:'';
  $('dlg').innerHTML=`<h2>Modifier</h2>${fields(r.type,r)}${mv}<div class="row"><button type="button" id="del">Supprimer</button><button type="button" class="cancel">Annuler</button><button class="pri" type="submit">Enregistrer</button></div>`;
- $('dlg').dataset.mode='edit';$('dlg').classList.toggle('one',r.type==='budget'||r.type==='bnote');$('over').classList.add('show');posUI()}
+ $('dlg').dataset.mode='edit';$('dlg').classList.toggle('one',r.type==='budget'||r.type==='bnote');$('over').classList.add('show');vanAll();posUI()}
 const main=document.querySelector('main');let dragEnd=0;
 function applyBookOrder(ids){const t=Date.now();let ch=false;ids.forEach((id,k)=>{const e=state.entries[id];if(e&&e.n!==k+1){state.entries[id]={...e,n:k+1,u:t};ch=true}});if(ch)commit();else render()}
 function applyOrder(ids){ // ids = nouvel ordre des lignes affichées
@@ -679,16 +694,16 @@ $('setBtn').addEventListener('click',()=>{
  $('dlg').dataset.mode='cfg';$('dlg').classList.remove('one');$('over').classList.add('show')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function exportText(){
- const out=['Sauvegarde Appli Stats - '+new Date().toLocaleDateString('fr-FR'),''],leg=r=>r.from+' - '+(r.to||'')+(r.min?' : '+fmt(r.min):''),bk=r=>r.title+(r.author?' de '+r.author:'');
+ const out=['Sauvegarde Appli Stats - '+new Date().toLocaleDateString('fr-FR'),''],leg=r=>r.from+(r.loop?' (boucle)':' - '+(r.to||''))+(stops(r).length?' via '+stops(r).join(', '):'')+(r.type==='van'&&r.jours?' : '+jrs(+r.jours):r.min?' : '+fmt(r.min):''),bk=r=>r.title+(r.author?' de '+r.author:'');
  const sec=(t,L,f)=>{out.push(t+' :');L.forEach((r,i)=>out.push((i+1)+'. '+f(r)));out.push('')};
  {const lg=rows().filter(r=>MODES.some(m=>m.k===r.type)),tm=lg.reduce((s,r)=>s+(+r.min||0),0),fr=of('frontiere'),B=of('budget');
-  out.push('En résumé :');out.push('- '+lg.length+' trajets, '+fmt(tm)+' de transport');
+  out.push('En résumé :');out.push('- '+lg.length+' trajets, '+fmt(tm)+' de transport'+(vanDays()?', plus '+jrs(vanDays())+' en van ou 4x4':''));
   out.push('- '+fr.length+' frontières passées, '+new Set(['france',...fr.map(r=>nk((r.title||'').trim())).filter(n=>n&&!TERR.includes(n))]).size+' pays différents');
   out.push('- Livres : '+of('livre').filter(r=>r.reader==='robin').length+' pour Robin, '+of('livre').filter(r=>r.reader==='eleonore').length+' pour Eléonore');
   if(B.length){const C=B.map(calc),t=C.reduce((s,c)=>s+c.tot,0),d=C.reduce((s,c)=>s+c.pd,0);out.push('- Budget : '+eur(t)+' dépensés au total, soit '+eur(t/d,1)+'/pers/jour en moyenne')}
   out.push('')}
  sec('Livres Robin',of('livre').filter(r=>r.reader==='robin'),bk);sec('Livres Eléonore',of('livre').filter(r=>r.reader==='eleonore'),bk);{const F=of('frontiere');sec('Frontières passées',F,r=>{const i=F.indexOf(r);return (i?F[i-1].title:'France')+' → '+r.title+' ('+(FM[r.via||'terre']||FM.terre)[0]+')'})}
- MODES.forEach(m=>{const L=legs().filter(r=>r.type===m.k),t=L.reduce((s,r)=>s+(+r.min||0),0);sec(m.l+(L.length?' ('+fmt(t)+')':''),L,leg)});
+ MODES.forEach(m=>{const L=legs().filter(r=>r.type===m.k),t=L.reduce((s,r)=>s+(+r.min||0),0);sec(m.l+(L.length?' ('+(m.k==='van'?jrs(vanDays()):fmt(t))+')':''),L,leg)});
  const B=of('budget').sort((a,b)=>String(a.month).localeCompare(String(b.month)));
  if(B.length){out.push('Budget :');B.forEach(r=>{const c=calc(r);out.push(mLabel(r.month)+(c.partial?' ('+c.days+' jours)':'')+' : '+eur(c.tot)+' au total (commun '+eur(+r.commun||0)+' + perso '+eur(+r.perso||0)+(c.sd?' + solo '+c.sd+' j '+eur(+r.soloAmt||0):'')+') soit '+eur(c.pm)+'/pers/mois, '+eur(c.pj,1)+'/pers/jour')});out.push('')}
  {const T=rows().filter(r=>r.type==='top');if(T.length){out.push('Tops :');RUBS.forEach(([k,l])=>{['robin','eleonore'].forEach(w=>{const t=topOf(w,k);const it=((t||{}).items||[]).filter(x=>x&&x.t);if(it.length)out.push('- '+l+' ('+WHO[w]+') : '+it.map((x,i)=>(i+1)+'. '+x.t+(x.c?' ('+x.c+')':'')).join(' / '))})});out.push('')}}
@@ -887,7 +902,7 @@ loadUn();
    monde.json : contours des pays (Mercator, w px de large) ; villes.json : « nom|lat|lon|10·log10(population) » (liste générale, GeoNames CC BY 4.0).
    Une ville inconnue ou mal placée se place à la main : entrée synchronisée « lieu-<nom> » {type:'lieu',nom,lat,lon}, jamais dans le dépôt public. */
 const FI={m:null,v:null,blob:null,url:'',place:null};
-const FCOL={train:'#e9c46a',bus:'#f4a261',stop:'#e76f51',bateau:'#4cc0b1',avion:'#8ecae6',van:'#c9a7e0'},FEMO={train:'🚆',bus:'🚌',stop:'👍',bateau:'⛵',avion:'✈️',van:'🚐'};
+const FCOL={train:'#e9c46a',bus:'#f4a261',stop:'#e76f51',bateau:'#4cc0b1',avion:'#8ecae6',van:'#c9a7e0'},FEMO={train:'🚆',bus:'🚌',stop:'👍',bateau:'⛵',avion:'✈️',van:'🚙'};
 const FF='-apple-system,system-ui,"Helvetica Neue",Inter,sans-serif';
 const nz=x=>String(x||'').replace(/đ/gi,'d').replace(/ı/g,'i').replace(/ł/g,'l').replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 async function loadFiche(){if(FI.m)return;const g=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
@@ -903,9 +918,9 @@ function locate(name,near){name=String(name||'').trim();if(!name)return null;con
 function ficheRoute(){const segs=[],pts=[],miss=new Map(),names=new Map();let cur=null;
  const pt=c=>{let x=mx(c.lon);if(cur)while(x-cur.x>FI.m.w/2)x-=FI.m.w;if(cur)while(cur.x-x>FI.m.w/2)x+=FI.m.w;return{...c,x,y:my(c.lat)}};
  const go=(c,k)=>{const p=pt(c);if(cur&&kmD(cur,p)>(k==='gap'?25:0))segs.push({a:cur,b:p,k});pts.push(p);cur=p};
- legs().forEach(r=>{const a=locate(r.from,cur),b=locate(r.to,a||cur);
-  [[r.from,a],[r.to,b]].forEach(([n,c])=>{n=String(n||'').trim();if(n){if(!names.has(n))names.set(n,cur||c);if(!c&&!miss.has(n))miss.set(n,cur)}});
-  if(a&&(!cur||kmD(cur,a)>1))go(a,'gap');if(b)go(b,a?r.type:'gap')});
+ legs().forEach(r=>{let on=false;[r.from,...stops(r),r.to].forEach(n=>{n=String(n||'').trim();if(!n)return;const c=locate(n,cur);
+  if(!names.has(n))names.set(n,cur||c);if(!c){if(!miss.has(n))miss.set(n,cur);return}
+  if(on)go(c,r.type);else{on=true;if(!cur||kmD(cur,c)>1)go(c,'gap')}})});
  return{segs,pts,miss,names}}
 function drawWorld(g,V,vis){g.save();g.beginPath();g.rect(V.x,V.y,V.w,V.h);g.clip();g.fillStyle='#1c343e';g.fillRect(V.x,V.y,V.w,V.h);
  for(const off of [-1,0,1]){const o=off*FI.m.w;if(o+FI.m.w<V.x0||o>V.x0+V.w/V.k)continue;g.save();g.translate(V.x+(o-V.x0)*V.k,V.y-V.y0*V.k);g.scale(V.k,V.k);g.lineWidth=1.2/V.k;g.strokeStyle='#1c343e';
@@ -935,8 +950,8 @@ function drawFiche(){const R=ficheRoute(),W=1080,P=60,cv=document.createElement(
  y+=96;const kx=[0,215,420,705,960];[[C.length,C.length>1?'pays traversés':'pays traversé'],[lg.length,lg.length>1?'trajets':'trajet'],[Math.round(tm/60)+' h','en route'],[nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([n,l,mo],i)=>{const x=P+kx[i],kw=kx[i+1]-kx[i];txt(String(n),x,y,76,800,'#fff','left',kw-(mo?75:20));
   if(mo){const w=g.measureText(String(n)).width;txt('🌙',x+w+14,y-8,42)}txt(l,x,y+44,29,400,'rgba(255,255,255,.8)','left',kw-14)});
  y+=140;const fw=(W-2*P)/8;C.forEach((c,i)=>txt(flag(c),P+(i%8+.5)*fw,y+Math.floor(i/8)*86,60,400,'#fff','center'));y+=Math.ceil(C.length/8)*86;
- const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k);return{k:m.k,n:L.length,h:L.reduce((a,r)=>a+(+r.min||0),0)}}).filter(t=>t.n).sort((a,b)=>b.h-a.h||b.n-a.n),mxh=Math.max(1,...T.map(t=>t.h));y+=6;
- T.forEach(t=>{txt(FEMO[t.k],P+24,y+13,40,400,'#fff','center');txt(ML[t.k],P+66,y+12,33,700);const bx=P+246,bw=W-P-bx-222;g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
+ const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k);return{k:m.k,n:L.length,h:L.reduce((a,r)=>a+(+r.min||0),0)}}).filter(t=>t.n).sort((a,b)=>(a.k==='van')-(b.k==='van')||b.h-a.h||b.n-a.n),mxh=Math.max(1,...T.map(t=>t.h));y+=6;
+ T.forEach(t=>{txt(FEMO[t.k],P+24,y+13,40,400,'#fff','center');txt(ML[t.k],P+66,y+12,33,700);if(t.k==='van'){const d=vanDays();txt(t.n+(d?' · '+jrs(d):''),W-P,y+12,31,600,'rgba(255,255,255,.9)','right',420);y+=62;return}const bx=P+246,bw=W-P-bx-222;g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
   g.fillStyle=FCOL[t.k];g.beginPath();g.roundRect(bx,y-11,Math.max(24,bw*t.h/mxh),24,12);g.fill();txt(t.n+(t.h?' · '+(t.h<60?t.h+' min':Math.round(t.h/60)+' h'):''),W-P,y+12,31,600,'rgba(255,255,255,.9)','right',208);y+=62});
  const H=Math.round(y+18),o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cv,0,0);return{cv:o,R}}
 async function openFiche(){$('dlg').innerHTML='<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>Fiche du voyage</h2><p class="small">Création…</p>';$('dlg').dataset.mode='fiche';$('dlg').classList.remove('one');$('over').classList.add('show');$('dlg').scrollTop=0;

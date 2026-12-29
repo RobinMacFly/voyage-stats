@@ -293,7 +293,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='78 (29 déc.)';
+const APPV='79 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -964,10 +964,10 @@ const kmD=(a,b)=>{const R=Math.PI/180,h=Math.sin((b.lat-a.lat)*R/2)**2+Math.cos(
 function locate(name,near){name=String(name||'').trim();if(!name)return null;const own=state.entries['lieu-'+slug(name)];if(own)return{n:name,lat:+own.lat,lon:+own.lon};
  for(const t of [name,name.replace(/\(.*?\)/g,' ')]){const L=FI.v.get(nz(t));if(L){const sc=c=>c.p*90-(near?kmD(near,c):0);const c=L.reduce((a,b)=>sc(b)>sc(a)?b:a);return{n:name,lat:c.lat,lon:c.lon}}}return null}
 /* étapes dans l'ordre des trajets ; gap = trou dans les trajets saisis (pointillé gris) */
-function ficheRoute(){const segs=[],pts=[],miss=new Map(),names=new Map();let cur=null;
+function ficheRoute(LL=legs()){const segs=[],pts=[],miss=new Map(),names=new Map();let cur=null;
  const pt=c=>{let x=mx(c.lon);if(cur)while(x-cur.x>FI.m.w/2)x-=FI.m.w;if(cur)while(cur.x-x>FI.m.w/2)x+=FI.m.w;return{...c,x,y:my(c.lat)}};
  const go=(c,k)=>{const p=pt(c);if(cur&&kmD(cur,p)>(k==='gap'?25:0))segs.push({a:cur,b:p,k});pts.push(p);cur=p};
- legs().forEach(r=>{let on=false;[r.from,...stops(r),r.to].forEach(n=>{n=String(n||'').trim();if(!n)return;const c=locate(n,cur);
+ LL.forEach(r=>{let on=false;[r.from,...stops(r),r.loop?r.from:r.to].forEach(n=>{n=String(n||'').trim();if(!n)return;const c=locate(n,cur);
   if(!names.has(n))names.set(n,cur||c);if(!c){if(!miss.has(n))miss.set(n,cur);return}
   if(on)go(c,r.type);else{on=true;if(!cur||kmD(cur,c)>1)go(c,'gap')}})});
  return{segs,pts,miss,names}}
@@ -980,16 +980,23 @@ const EMO={};
 function emo(g,t,cx,cy,z){const k=t+z;let e=EMO[k];if(!e){const c=document.createElement('canvas'),S=z*3;c.width=c.height=S;const q=c.getContext('2d',{willReadFrequently:true});q.font=`${z}px ${FF}`;q.textAlign='left';q.textBaseline='alphabetic';q.fillStyle='#fff';q.fillText(t,z*.5,z*2);
   const d=q.getImageData(0,0,S,S).data;let x0=S,x1=-1,y0=S,y1=-1;for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(d[(y*S+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   e=EMO[k]=x1<0?null:{c,x0,y0,w:x1-x0+1,h:y1-y0+1}}if(e)g.drawImage(e.c,e.x0,e.y0,e.w,e.h,cx-e.w/2,cy-e.h/2,e.w,e.h)}
-function drawFiche(){const R=ficheRoute(),W=1080,P=60,cv=document.createElement('canvas');cv.width=W;cv.height=3000;const g=cv.getContext('2d');
- const O=(UN.d||[]).map(c=>unK(c.p)),rk=c=>{const i=O.indexOf(unK(c));return i<0?99:i},C=countries().map((c,i)=>[c,i]).filter(([c])=>unK(c)!=='france').sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(x=>x[0]);
- const lg=legs(),tm=lg.reduce((a,r)=>a+(+r.min||0),0),nn=lg.filter(r=>r.night).length;
+/* pays d'un point de la carte (null si inconnu) ; sur une côte, on cherche juste autour */
+const isoCv=document.createElement('canvas').getContext('2d');
+function isoAt(x,y){const w=FI.m.w;x=((x%w)+w)%w;const at=(a,b)=>{const p=FI.m.pays.find(p=>isoCv.isPointInPath(p.p,a,b));return p?p.iso:null};let r=at(x,y);
+ for(let d=1;!r&&d<=8;d++)for(let i=0;!r&&i<16;i++)r=at(x+d*Math.cos(i*Math.PI/8),y+d*Math.sin(i*Math.PI/8));return r}
+/* étapes possibles : chaque arrivée, boucles faites depuis cette ville comprises ; n = nombre de trajets à garder */
+function etapesF(){const L=legs(),out=[];let cur=null;L.forEach((r,i)=>{if(r.loop){return}const c=locate(r.to,cur);if(!c)return;cur=c;let n=i+1;while(n<L.length&&L[n].loop)n++;if(n>=L.length)return;out.push({id:r.id,n,v:r.to,iso:isoAt(mx(c.lon),my(c.lat))})});return out}
+function drawFiche(){const E=FI.et?etapesF().find(e=>e.id===FI.et):null,LL=E?legs().slice(0,E.n):legs(),R=ficheRoute(LL),W=1080,P=60,cv=document.createElement('canvas');cv.width=W;cv.height=3000;const g=cv.getContext('2d');
+ const O=(UN.d||[]).map(c=>unK(c.p)),rk=c=>{const i=O.indexOf(unK(c));return i<0?99:i},C=countries().map((c,i)=>[c,i]).filter(([c])=>unK(c)!=='france').sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(x=>x[0]).filter((v=>c=>!v||v.has(flagIso(c)))(E?new Set(R.pts.map(p=>isoAt(p.x,p.y))):null));
+ const lg=LL,tm=lg.reduce((a,r)=>a+(+r.min||0),0),nn=lg.filter(r=>r.night).length;
  const txt=(t,x,y,f,w=400,c='#fff',al='left',mw)=>{let z=f;do{g.font=`${w} ${z}px ${FF}`;z-=2}while(mw&&z>14&&g.measureText(t).width>mw);g.fillStyle=c;g.textAlign=al;g.textBaseline='alphabetic';g.fillText(t,x,y)};
  g.fillStyle='#1c343e';g.fillRect(0,0,W,3000);
  const A=R.pts[0],B=R.pts[R.pts.length-1],cl=n=>n.replace(/\s*\(.*?\)/g,'').trim();
  const de=n=>(/^[aeiouyâàéèêëîïôöûüœ]/i.test(n)?"D'":'De ')+n;
  txt(A&&B&&kmD(A,B)>25?`${de(cl(A.n))} à ${cl(B.n)}`:'Notre voyage',P,120,80,800,'#fff','left',W-2*P);
  const M=of('budget').map(r=>r.month).filter(Boolean).sort()[0],now=new Date(),mn=(y,m)=>MOIS[m]+(y===now.getFullYear()?'':' '+y);let dt=MOIS[now.getMonth()]+' '+now.getFullYear();
- if(M){const [y,m]=M.split('-').map(Number);if(y*12+m<now.getFullYear()*12+now.getMonth()+1)dt=mn(y,m-1)+' → '+dt}
+ const me=E&&ls.get('fiche-mois',{})[E.id];if(E&&!me)dt=M?'départ en '+mLabel(M):lg.length+' trajets';else if(E){const [y2,m2]=me.split('-').map(Number);dt=M&&M<me?MOIS[+M.slice(5)-1]+(M.slice(0,4)===me.slice(0,4)?'':' '+M.slice(0,4))+' → '+mLabel(me):mLabel(me)}
+ else if(M){const [y,m]=M.split('-').map(Number);if(y*12+m<now.getFullYear()*12+now.getMonth()+1)dt=mn(y,m-1)+' → '+dt}
  txt('Eléonore & Robin · '+dt[0].toUpperCase()+dt.slice(1),P,176,36,400,'rgba(255,255,255,.75)','left',W-2*P);
  // carte cadrée sur le trajet
  let y=216;if(R.pts.length){const xs=R.pts.map(p=>p.x),ys=R.pts.map(p=>p.y);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -1006,25 +1013,31 @@ function drawFiche(){const R=ficheRoute(),W=1080,P=60,cv=document.createElement(
  const mid=y+bh/2;txt(String(C.length),P,mid+12,82,800);txt(C.length>1?'pays traversés':'pays traversé',P,mid+54,29,400,'rgba(255,255,255,.8)','left',c2-P-24);
  C.forEach((c,i)=>emo(g,flag(c),c2+(i%8+.5)*fw,mid+(Math.floor(i/8)-(rows2-1)/2)*fh,58));y+=bh+28;
  g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=92;
- const kt=KM(lg)?KT():0;[[P,lg.length,lg.length>1?'trajets':'trajet'],...(kt?[[P+165,kmT(kt)+' km','soit '+tours(kt)+(kt>=80150?' tours':' tour')+' de la Terre',0,'🌍']]:[]),[kt?P+555:c2+(fw-58)/2,Math.round(tm/60)+' h','en route'],[kt?P+772:P+640,nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([x,n,l,mo,em])=>{if(em){g.font=`800 54px ${FF}`;emo(g,em,x+g.measureText(String(n)).width+34,y-19,38)}txt(String(n),x,y,kt?54:76,800);if(mo){const w=g.measureText(String(n)).width;emo(g,'🌙',x+w+34,y-(kt?19:27),kt?38:42)}txt(l,x,y+44,kt?28:29,400,'rgba(255,255,255,.8)')});
+ /* à une étape passée : km sur place estimés, au prorata du nombre de trajets déjà faits */
+ const sp=E?Math.round(spOk()*lg.length/legs().length):spOk(),kt=KM(lg)?KM(lg)+sp:0;[[P,lg.length,lg.length>1?'trajets':'trajet'],...(kt?[[P+165,kmT(kt)+' km','soit '+tours(kt)+(kt>=80150?' tours':' tour')+' de la Terre',0,'🌍']]:[]),[kt?P+555:c2+(fw-58)/2,Math.round(tm/60)+' h','en route'],[kt?P+772:P+640,nn,nn>1?'trajets de nuit':'trajet de nuit',1]].forEach(([x,n,l,mo,em])=>{if(em){g.font=`800 54px ${FF}`;emo(g,em,x+g.measureText(String(n)).width+34,y-19,38)}txt(String(n),x,y,kt?54:76,800);if(mo){const w=g.measureText(String(n)).width;emo(g,'🌙',x+w+34,y-(kt?19:27),kt?38:42)}txt(l,x,y+44,kt?28:29,400,'rgba(255,255,255,.8)')});
  y+=84;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(P,y,W-2*P,2);y+=54;
  const T=MODES.map(m=>{const L=lg.filter(r=>r.type===m.k);return{km:KM(L),k:m.k,n:L.length,h:L.reduce((a,r)=>a+(+r.min||0),0)}}).filter(t=>t.n).sort((a,b)=>isEx(a.k)-isEx(b.k)||b.h-a.h||b.n-a.n),mxh=Math.max(1,...T.map(t=>t.h));
  /* deux parties quand il y a des excursions : trajets (en heures) puis excursions (en jours) */
  const nx=lg.filter(r=>isEx(r.type)).length,head=(t,n)=>{txt(t,P,y+12,36,800);const w=g.measureText(t).width;txt(String(n),P+w+16,y+12,36,500,'rgba(255,255,255,.6)');y+=66};let sec='';
  T.forEach(t=>{const sk=isEx(t.k)?'x':'t';if(nx&&sk!==sec){if(sec)y+=28;head(sk==='x'?(nx>1?'Excursions':'Excursion'):'Trajets',sk==='x'?nx:lg.length-nx);sec=sk}
   emo(g,FEMO[t.k],P+24,y,40);const bx=P+246,kr=kt?190:0,bw=W-P-bx-(kt?392:250);if(t.km)txt(kmT(t.km)+' km',W-P,y+12,31,700,'#fff','right',180);txt(ML[t.k],P+66,y+12,33,700);txt('x'+t.n,bx+bw+22,y+12,32,800);
-  if(isEx(t.k)){const d=exDays(t.k);if(d)txt(jrs(d),W-P-kr,y+12,31,500,'rgba(255,255,255,.85)','right',160);y+=62;return}g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
+  if(isEx(t.k)){const d=lg.filter(r=>r.type===t.k).reduce((a,r)=>a+(+r.jours||0),0);if(d)txt(jrs(d),W-P-kr,y+12,31,500,'rgba(255,255,255,.85)','right',160);y+=62;return}g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.roundRect(bx,y-11,bw,24,12);g.fill();
   g.fillStyle=FCOL[t.k];g.beginPath();g.roundRect(bx,y-11,Math.max(24,bw*t.h/mxh),24,12);g.fill();if(t.h)txt(t.h<60?t.h+' min':Math.round(t.h/60)+' h',W-P-kr,y+12,31,500,'rgba(255,255,255,.85)','right',150);y+=62});
- if(kt&&spOk()){y+=28;txt('Sur place',P,y+12,36,800);const w=g.measureText('Sur place').width;txt('visites et déplacements',P+w+16,y+12,30,500,'rgba(255,255,255,.6)');txt(kmT(spOk())+' km',W-P,y+12,31,700,'#fff','right',180);y+=62}
- const H=Math.round(y+18),o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cv,0,0);return{cv:o,R}}
+ if(kt&&sp){y+=28;txt('Sur place',P,y+12,36,800);const w=g.measureText('Sur place').width;txt('visites et déplacements'+(E?' (estimation)':''),P+w+16,y+12,30,500,'rgba(255,255,255,.6)');txt(kmT(sp)+' km',W-P,y+12,31,700,'#fff','right',180);y+=62}
+ const H=Math.round(y+18),o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(cv,0,0);return{cv:o,R,E,titre:A&&B&&kmD(A,B)>25?`${de(cl(A.n))} à ${cl(B.n)}`:'Notre voyage'}}
+function ficheChoix(){const S=etapesF();if(!S.length)return '';const nm=new Map(countries().map(c=>[flagIso(c),c])),G=[];S.forEach(e=>{const p=nm.get(e.iso)||'Autres',g=G[G.length-1];if(g&&g.p===p)g.e.push(e);else G.push({p,e:[e]})});
+ const M=of('budget').map(r=>r.month).filter(Boolean).sort()[0],now=new Date(),mo=[];let[y,m]=M?M.split('-').map(Number):[now.getFullYear(),1];for(let i=0;i<36&&y*12+m<=now.getFullYear()*12+now.getMonth()+1;i++){mo.push(y+'-'+String(m).padStart(2,'0'));if(++m>12){m=1;y++}}
+ const v=FI.E?ls.get('fiche-mois',{})[FI.E.id]||'':'';
+ return `<label>Fiche à l'étape de<select id="fiEt"><option value="">Aujourd'hui (tout le voyage)</option>${G.map(g=>`<optgroup label="${esc(g.p)}">${g.e.map(e=>`<option value="${esc(e.id)}"${FI.E&&FI.E.id===e.id?' selected':''}>${esc(e.v)} · ${e.n} trajet${e.n>1?'s':''}</option>`).join('')}</optgroup>`).join('')}</select></label>${FI.E?`<label>Mois où vous y étiez<select id="fiMo"><option value="">Non précisé</option>${mo.map(k=>`<option value="${k}"${k===v?' selected':''}>${mLabel(k)}</option>`).join('')}</select></label>`:''}`}
 async function openFiche(){$('dlg').innerHTML='<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>Fiche du voyage</h2><p class="small">Création…</p>';$('dlg').dataset.mode='fiche';$('dlg').classList.remove('one');$('over').classList.add('show');$('dlg').scrollTop=0;
- try{await loadFiche();const{cv,R}=drawFiche();FI.R=R;FI.blob=await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(),'image/png'));if(FI.url)URL.revokeObjectURL(FI.url);FI.url=URL.createObjectURL(FI.blob)}
+ try{await loadFiche();const{cv,R,E,titre}=drawFiche();FI.R=R;FI.E=E;FI.titre=titre;FI.blob=await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(),'image/png'));if(FI.url)URL.revokeObjectURL(FI.url);FI.url=URL.createObjectURL(FI.blob)}
  catch(e){if($('dlg').dataset.mode==='fiche')$('dlg').innerHTML='<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>Fiche du voyage</h2><p class="notice">La fiche n\'a pas pu être créée. Vérifie ta connexion, puis réessaie.</p>';return}
  if($('dlg').dataset.mode!=='fiche'||!$('over').classList.contains('show'))return;
  const ms=[...FI.R.miss.keys()];
  $('dlg').innerHTML=`<button type="button" class="cancel xbtn" aria-label="Fermer">×</button><h2>Fiche du voyage</h2>
  <img class="fi-img" src="${FI.url}" alt="Carte du voyage, pays et transports">
  <button type="button" class="pri" id="fiShare">Partager ou enregistrer</button>
+ ${ficheChoix()}
  ${ms.length?`<div class="fi-miss"><b>${ms.length>1?ms.length+' lieux inconnus':'1 lieu inconnu'}</b><span>L'appli ne sait pas où ${ms.length>1?'ils sont':'il est'} : touche pour placer. Ou demande ${ms.length>1?'leurs positions':'sa position'} à Claude et colle sa réponse dans Réglages, Kilomètres.</span>${ms.map(n=>`<button type="button" data-lieu="${esc(n)}">📍 ${esc(n)}</button>`).join('')}</div>`:''}
  ${FI.R.names.size?`<label>Une ville est mal placée ?<select id="fiFix"><option value="">Choisir la ville à déplacer</option>${[...FI.R.names.keys()].filter(n=>!FI.R.miss.has(n)).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>`<option>${esc(n)}</option>`).join('')}</select></label>`:''}
  <p class="small">Pointillé gris : un trajet manque entre deux villes. Villes : GeoNames.</p>`}
@@ -1043,15 +1056,15 @@ function drawPlace(){const p=FI.place,g=$('fiMap').getContext('2d'),S=800,k=p.z,
  if(p.pin){const x=(p.pin.x-V.x0)*k,y=(p.pin.y-V.y0)*k;g.beginPath();g.arc(x,y,14,0,7);g.fillStyle='#e76f51';g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke()}}
 function saveLieu(lat,lon){const n=FI.place.n;put('lieu-'+slug(n),{type:'lieu',nom:n,lat:+lat.toFixed(4),lon:+lon.toFixed(4)});if(FI.solo){FI.solo=false;close()}else openFiche()}
 $('dlg').addEventListener('click',async e=>{const t=e.target;
- if(t.id==='ficheBtn'||t.id==='fiBack'){openFiche();return}
- if(t.id==='fiShare'){if(!FI.blob)return;const f=new File([FI.blob],'Notre voyage.png',{type:'image/png'});
+ if(t.id==='ficheBtn'||t.id==='fiBack'){if(t.id==='ficheBtn')FI.et='';openFiche();return}
+ if(t.id==='fiShare'){if(!FI.blob)return;const f=new File([FI.blob],(FI.E?FI.titre.replace(/[\\/:*?"<>|]/g,' '):'Notre voyage')+'.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(_){}}else{const a=document.createElement('a');a.href=FI.url;a.download=f.name;a.click()}return}
  if(t.dataset.lieu){FI.solo=$('dlg').dataset.mode!=='fiche';if(FI.solo){try{await loadFiche()}catch(_){return}FI.R=ficheRoute()}openPlace(t.dataset.lieu);return}
  if(t.dataset.sug){const v=FI.place.sug[+t.dataset.sug];saveLieu(v.lat,v.lon);return}
  if(t.dataset.zoom){const p=FI.place;p.z=Math.min(200,Math.max(.25,p.z*+t.dataset.zoom));if(p.pin){p.x=p.pin.x;p.y=p.pin.y}drawPlace();return}
  if(t.id==='fiMap'){const b=t.getBoundingClientRect(),p=FI.place;p.pin={x:p.V.x0+(e.clientX-b.left)/b.width*800/p.z,y:p.V.y0+(e.clientY-b.top)/b.height*800/p.z};$('fiSave').disabled=false;drawPlace();return}
  if(t.id==='fiSave'&&FI.place.pin)saveLieu(ilat(FI.place.pin.y),((ilon(FI.place.pin.x)+540)%360)-180)});
-$('dlg').addEventListener('change',e=>{if(e.target.id==='fiFix'&&e.target.value)openPlace(e.target.value)});
+$('dlg').addEventListener('change',e=>{if(e.target.id==='fiEt'){FI.et=e.target.value;openFiche();return}if(e.target.id==='fiMo'&&FI.E){const m=ls.get('fiche-mois',{});if(e.target.value)m[FI.E.id]=e.target.value;else delete m[FI.E.id];ls.set('fiche-mois',m);openFiche();return}if(e.target.id==='fiFix'&&e.target.value)openPlace(e.target.value)});
 
 window.addEventListener('online',sync);
 window.addEventListener('offline',()=>{syncState='offline';showSync()});

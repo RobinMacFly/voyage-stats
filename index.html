@@ -228,7 +228,7 @@ form:not(.isvan) textarea.vo{display:none}.lp{color:var(--tq);font-weight:650;wh
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .notice{border-radius:12px;padding:12px 14px;margin:0;background:var(--s2);font-size:.92rem}.dlg .art-list{overflow:visible}
 .dlg .art-lieu{font-size:.86rem;color:var(--mut);margin:0}.dlg .art-lieu b{display:block;margin-bottom:4px}
-.duo{display:flex;justify-content:space-between;gap:12px}.duo .n{font-size:36px;line-height:1.2}.duo .n small{font-size:18px;font-weight:700}.leg .dur{text-align:right}.kmr{display:block;font-style:normal;font-size:12px;font-weight:500;color:var(--mut);margin-top:1px}.totk{text-align:center;font-size:15px;color:var(--mut);margin:10px 0 0}.kml{font-size:15px;margin:0}#kmBox{display:grid;gap:10px}#kmBox .kmin{display:block;font-family:inherit;width:100%;min-height:76px;font-size:16px}#kmBox p:empty{display:none}
+.duo{display:flex;justify-content:space-between;gap:12px}.duo .n{font-size:36px;line-height:1.2}.duo .n small{font-size:18px;font-weight:700}.leg .dur{text-align:right}.kmr .inc{color:#e5383b;font-weight:800;font-size:15px}.kmr{display:block;font-style:normal;font-size:12px;font-weight:500;color:var(--mut);margin-top:1px}.totk{text-align:center;font-size:15px;color:var(--mut);margin:10px 0 0}.kml{font-size:15px;margin:0}#kmBox{display:grid;gap:10px}#kmBox .kmin{display:block;font-family:inherit;width:100%;min-height:76px;font-size:16px}#kmBox p:empty{display:none}
 </style>
 </head>
 <body>
@@ -293,7 +293,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='68 (29 déc.)';
+const APPV='69 (29 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -437,6 +437,8 @@ function KD(){if(KC)return KC;const L=legs(),crow=new Map(),acc={};let cur=null;
  const est=new Map();L.forEach(r=>{const d=crow.get(r.id);if(ksav(r))est.set(r.id,Math.round(+r.km));else if(d)est.set(r.id,Math.round(d*(ra[r.type]||1.3)))});return KC={est,ra}}
 const kmE=r=>KD().est.get(r.id)||0,kmV=r=>kok(r)?+r.km:kmE(r),KM=L=>L.reduce((a,r)=>a+kmV(r),0);
 const kmT=v=>(v>=1000?Math.round(v/100)*100:v>=20?Math.round(v/10)*10:Math.round(v)).toLocaleString('fr-FR');
+/* lieux d'un trajet que l'appli ne connaît pas (rien tant que la liste des villes n'est pas chargée) */
+const inco=r=>FI.v?[...new Set([r.from,...stops(r),r.loop?'':r.to].map(n=>String(n||'').trim()).filter(n=>n&&!locate(n)))]:[];
 const kmL=r=>kok(r)?Math.round(+r.km).toLocaleString('fr-FR')+' km ✓':kmE(r)?'≈ '+(kmE(r)>=20?Math.round(kmE(r)/10)*10:kmE(r)).toLocaleString('fr-FR')+' km':'';
 const polar=()=>+(state.entries.polarsteps||{}).km||0;
 const jrs=n=>n+(n>1?' jours':' jour'),exDays=k=>legs().filter(r=>k?r.type===k:isEx(r.type)).reduce((a,r)=>a+(+r.jours||0),0);
@@ -483,7 +485,7 @@ function item(r,i,extra=''){
  let main,side=extra;
  if(r.type==='livre')main=`<div class="t">${esc(r.title)}</div><div class="a">${esc(r.author)}</div>`;
  else if(r.type==='frontiere')main=`<div class="t">${esc(r.title)}</div>`;
- else{return `<li data-id="${esc(r.id)}" tabindex="0" class="leg${reorder&&tab==='all'?'':' nogrip'}" style="border-left:5px solid ${MCOL[r.type]}"><span class="num">${i+1}</span>${micon(r.type)}<div><div class="t">${esc(r.from)} ${r.loop?'<span class="lp">↻ boucle</span>':'→ '+esc(r.to||'?')}</div></div><span class="dur">${r.night?'<svg class="moon" viewBox="0 0 24 24" aria-label="de nuit"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>':''}${isEx(r.type)&&r.jours?r.jours+' j':r.min?fmt(r.min):'?'}${kmL(r)?`<i class="kmr">${kmL(r)}</i>`:''}</span>${reorder&&tab==='all'?GRIP:''}</li>`}
+ else{return `<li data-id="${esc(r.id)}" tabindex="0" class="leg${reorder&&tab==='all'?'':' nogrip'}" style="border-left:5px solid ${MCOL[r.type]}"><span class="num">${i+1}</span>${micon(r.type)}<div><div class="t">${esc(r.from)} ${r.loop?'<span class="lp">↻ boucle</span>':'→ '+esc(r.to||'?')}</div></div><span class="dur">${r.night?'<svg class="moon" viewBox="0 0 24 24" aria-label="de nuit"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>':''}${isEx(r.type)&&r.jours?r.jours+' j':r.min?fmt(r.min):'?'}${(b=>kmL(r)||b?`<i class="kmr">${b?'<b class="inc" role="img" aria-label="Lieu inconnu">!</b> ':''}${kmL(r)||'km'}</i>`:'')(inco(r).length)}</span>${reorder&&tab==='all'?GRIP:''}</li>`}
  const g=reorder&&r.type==='livre';return `<li data-id="${esc(r.id)}" tabindex="0"${g?' class="wg"':''}><span class="num">${i+1}</span><div>${main}</div><span>${side}</span>${g?GRIP:''}</li>`}
 function addForm(k){return `<form class="add" data-k="${k}">${fields(k)}<button class="pri" type="submit">Ajouter</button></form>`}
 function renderPanel(){
@@ -645,7 +647,7 @@ function moveTo(id,pos){const r=rows().find(x=>x.id===id);if(!r)return;const L=p
 function posUI(){const b=$('posBox');if(!b||!edit)return;const L=plist(edit),i=L.findIndex(x=>x.id===edit.id);$('posIn').value=i+1;$('posTot').textContent=L.length;$('up').disabled=i<=0;$('down').disabled=i>=L.length-1}
 function openEdit(id){const r=rows().find(x=>x.id===id);if(!r)return;edit=r;
  const mv=reorder&&((isLeg(r)&&view==='transport'&&tab==='all')||r.type==='frontiere'||r.type==='livre')?`<div class="pos" id="posBox"><span>Position${isLeg(r)?' (tous trajets)':''}</span><input id="posIn" type="number" inputmode="numeric" min="1" aria-label="Position dans la liste"><span>/ <b id="posTot"></b></span><button type="button" id="up" aria-label="Monter">↑</button><button type="button" id="down" aria-label="Descendre">↓</button></div>`:'';
- $('dlg').innerHTML=`<h2>Modifier</h2>${fields(r.type,r)}${mv}<div class="row"><button type="button" id="del">Supprimer</button><button type="button" class="cancel">Annuler</button><button class="pri" type="submit">Enregistrer</button></div>`;
+ const inc=isLeg(r)?inco(r):[];$('dlg').innerHTML=`<h2>Modifier</h2>${inc.length?`<div class="fi-miss"><b>${inc.length>1?'Lieux inconnus':'Lieu inconnu'}</b><span>Corrige le nom s'il est mal écrit, ou touche pour placer sur la carte.</span>${inc.map(n=>`<button type="button" data-lieu="${esc(n)}">📍 ${esc(n)}</button>`).join('')}</div>`:''}${fields(r.type,r)}${mv}<div class="row"><button type="button" id="del">Supprimer</button><button type="button" class="cancel">Annuler</button><button class="pri" type="submit">Enregistrer</button></div>`;
  $('dlg').dataset.mode='edit';$('dlg').classList.toggle('one',r.type==='budget'||r.type==='bnote');$('over').classList.add('show');vanAll();posUI()}
 const main=document.querySelector('main');let dragEnd=0;
 function applyBookOrder(ids){const t=Date.now();let ch=false;ids.forEach((id,k)=>{const e=state.entries[id];if(e&&e.n!==k+1){state.entries[id]={...e,n:k+1,u:t};ch=true}});if(ch)commit();else render()}
@@ -1023,17 +1025,17 @@ function openPlace(n){const near=FI.R.names.get(n)||FI.R.miss.get(n)||FI.R.pts[F
  ${sug.length?`<div class="fi-row">${sug.map((v,i)=>`<button type="button" data-sug="${i}">C'est ${esc(v.n)}</button>`).join('')}</div>`:''}
  <p class="small">Touche la carte au bon endroit, zoome si besoin, puis enregistre.</p><canvas class="fi-map" id="fiMap" width="800" height="800"></canvas>
  <div class="fi-row"><button type="button" data-zoom=".5" aria-label="Dézoomer">−</button><button type="button" data-zoom="2" aria-label="Zoomer">+</button><button type="button" class="pri" id="fiSave" ${FI.place.pin?'':'disabled'}>Enregistrer</button></div>
- <button type="button" id="fiBack">Retour à la fiche</button>`;$('dlg').scrollTop=0;drawPlace()}
+ ${FI.solo?'':'<button type="button" id="fiBack">Retour à la fiche</button>'}`;$('dlg').scrollTop=0;drawPlace()}
 function drawPlace(){const p=FI.place,g=$('fiMap').getContext('2d'),S=800,k=p.z,V={x:0,y:0,w:S,h:S,k,x0:p.x-S/k/2,y0:p.y-S/k/2};p.V=V;drawWorld(g,V,new Set());const box=[];g.font=`600 23px ${FF}`;g.textAlign='left';g.textBaseline='middle';
  const see=FI.all.map(v=>({v,x:(mx(v.lon)-V.x0)*k,y:(my(v.lat)-V.y0)*k})).filter(o=>o.x>8&&o.x<S-8&&o.y>14&&o.y<S-14).sort((a,b)=>b.v.p-a.v.p);
  for(const o of see){if(box.length>=16)break;const w=g.measureText(o.v.n).width+18,b=[o.x-8,o.y-16,o.x+w,o.y+16];if(b[2]>S||box.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;box.push(b);g.fillStyle='#e9c46a';g.beginPath();g.arc(o.x,o.y,5,0,7);g.fill();g.fillStyle='#fff';g.fillText(o.v.n,o.x+11,o.y)}
  if(p.pin){const x=(p.pin.x-V.x0)*k,y=(p.pin.y-V.y0)*k;g.beginPath();g.arc(x,y,14,0,7);g.fillStyle='#e76f51';g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke()}}
-function saveLieu(lat,lon){const n=FI.place.n;put('lieu-'+slug(n),{type:'lieu',nom:n,lat:+lat.toFixed(4),lon:+lon.toFixed(4)});openFiche()}
+function saveLieu(lat,lon){const n=FI.place.n;put('lieu-'+slug(n),{type:'lieu',nom:n,lat:+lat.toFixed(4),lon:+lon.toFixed(4)});if(FI.solo){FI.solo=false;close()}else openFiche()}
 $('dlg').addEventListener('click',async e=>{const t=e.target;
  if(t.id==='ficheBtn'||t.id==='fiBack'){openFiche();return}
  if(t.id==='fiShare'){if(!FI.blob)return;const f=new File([FI.blob],'Notre voyage.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(_){}}else{const a=document.createElement('a');a.href=FI.url;a.download=f.name;a.click()}return}
- if(t.dataset.lieu){openPlace(t.dataset.lieu);return}
+ if(t.dataset.lieu){FI.solo=$('dlg').dataset.mode!=='fiche';if(FI.solo){try{await loadFiche()}catch(_){return}FI.R=ficheRoute()}openPlace(t.dataset.lieu);return}
  if(t.dataset.sug){const v=FI.place.sug[+t.dataset.sug];saveLieu(v.lat,v.lon);return}
  if(t.dataset.zoom){const p=FI.place;p.z=Math.min(200,Math.max(.25,p.z*+t.dataset.zoom));if(p.pin){p.x=p.pin.x;p.y=p.pin.y}drawPlace();return}
  if(t.id==='fiMap'){const b=t.getBoundingClientRect(),p=FI.place;p.pin={x:p.V.x0+(e.clientX-b.left)/b.width*800/p.z,y:p.V.y0+(e.clientY-b.top)/b.height*800/p.z};$('fiSave').disabled=false;drawPlace();return}

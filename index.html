@@ -297,7 +297,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='89 (29 déc.)';
+const APPV='90 (31 déc.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -685,8 +685,11 @@ $('dlg').addEventListener('click',async e=>{
  if(e.target.id==='syncNow'){close();sync()}
  if(e.target.id==='expBtn')doExport();
  if(e.target.id==='kmCopy'){const b=e.target,t='Vérifie les km de ces trajets (appli Stats). Réponds avec une ligne par trajet : transport | départ | arrivée | km\n\n'+kmTodo().map(r=>kmLine(r)+(stops(r).length?' | via '+stops(r).join(', '):'')).join('\n')+'\n\nTotal actuel : '+kmT(KM(legs()))+' km'+(polar()?' · Polarsteps : '+polar()+' km':'');b.textContent=await copyText(t)?'Copié ! Colle-le à Claude':'Copie impossible';return}
+ if(e.target.id==='polarSave'){polarSet();return}
  if(e.target.id==='kmSave'){const li=lieuImport($('kmIn').value),{n,na,ko}=kmImport(li.t),t=(li.n?li.n+(li.n>1?' lieux placés. ':' lieu placé. '):'')+(n+na?n+(n>1?' trajets vérifiés.':' trajet vérifié.')+(na?' '+na+(na>1?' estimations enregistrées.':' estimation enregistrée.'):''):li.n?'':'Aucun trajet reconnu dans ce texte.')+(ko.length?' Non reconnus : '+ko.join(', ')+'.':'');if(n+na+li.n)$('kmBox').outerHTML=kmBox();$('kmMsg').textContent=t}});
-$('dlg').addEventListener('change',e=>{if(e.target.id==='polarIn'){const v=num(e.target.value);if(v>0)put('polarsteps',{type:'polar',km:Math.round(v),...(FI.v?{sp:Math.round(v-KM(legs()))}:{})});else if(polar())del('polarsteps');$('polarMsg').innerHTML=polarTxt();return}
+/* Même chiffre que celui déjà noté : on confirme sans recalculer les km sur place. */
+const polarSet=()=>{const i=$('polarIn'),v=Math.round(num(i.value)||0),old=polar();if(v>0&&v!==old)put('polarsteps',{type:'polar',km:v,...(FI.v?{sp:Math.round(v-KM(legs()))}:{})});else if(!(v>0)&&old)del('polarsteps');$('polarMsg').innerHTML=polarTxt();$('polarOk').textContent=v>0?'✓ Enregistré : '+v.toLocaleString('fr-FR')+' km.':old?'Total effacé.':$('polarOk').textContent};
+$('dlg').addEventListener('change',e=>{if(e.target.id==='polarIn'){polarSet();return}
  if(e.target.id==='posIn'&&edit){const v=parseInt(e.target.value,10);if(v>=1)moveTo(edit.id,v-1);else posUI()}});
 main.addEventListener('click',e=>{const t=e.target.closest('[data-top]');if(t){openTop(t.dataset.top);return}
  const nc=e.target.closest('[data-nc]');if(nc){ncrit=nc.dataset.nc;renderNotes();return}
@@ -731,6 +734,7 @@ function kmBox(){const L=legs(),T=kmTodo(),k=KM(L),p=polar(),no=L.filter(r=>!kmV
  <textarea id="kmIn" class="kmin" rows="3" aria-label="Résultats de la vérification" placeholder="Colle ici les distances vérifiées"></textarea>
  <button type="button" id="kmSave">Enregistrer les distances</button><p class="small" id="kmMsg" role="status"></p>
  <label>Total affiché par Polarsteps (km)<input id="polarIn" inputmode="numeric" placeholder="ex. 12000" value="${p||''}"></label>
+ <button type="button" id="polarSave">Enregistrer le total</button><p class="small" id="polarOk" role="status"></p>
  <p class="kml" id="polarMsg">${polarTxt()}</p></div>`}
 function polarTxt(){const p=polar(),v=surPl();return !p||!KM(legs())?'':v>=0?`Sur place : <b>≈ ${kmT(v)} km</b> (visites, taxis, scooters)<br>Total à ce jour : <b>≈ ${kmT(KT())} km</b>`:`Vos trajets dépassent Polarsteps de ${kmT(-v)} km.`}
 const kmLine=r=>[r.type,r.from,r.loop?'boucle':r.to||'?'].join(' | ');

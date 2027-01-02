@@ -306,7 +306,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='91 (2 janv.)';
+const APPV='92 (2 janv.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco','poissons'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -770,7 +770,7 @@ function exportText(){
  {const T=rows().filter(r=>r.type==='top');if(T.length){out.push('Tops :');RUBS.forEach(([k,l])=>{['robin','eleonore'].forEach(w=>{const t=topOf(w,k);const it=((t||{}).items||[]).filter(x=>x&&x.t);if(it.length)out.push('- '+l+' ('+WHO[w]+') : '+it.map((x,i)=>(i+1)+'. '+x.t+(x.c?' ('+x.c+')':'')).join(' / '))})});out.push('')}}
  {const S=noteStats('all').filter(x=>x.one!=null).sort((a,b)=>(b.m??b.one)-(a.m??a.one));if(S.length){out.push('Notes des pays (sur 10) :');S.forEach((x,i)=>out.push((i+1)+'. '+x.c+' : '+dec1(x.m??x.one)+' (Robin '+dec1(x.r)+' · Eléonore '+dec1(x.e)+')'));out.push('')}}
  const BN=of('bnote');if(BN.length){out.push('À ne pas oublier (budget) :');BN.forEach(r=>out.push('- '+r.text+(r.amount!=null?' : '+eur(+r.amount):'')+(r.month?' (à compter en '+mLabel(r.month)+')':'')));out.push('')}
- {const V=of('whs');if(V.length){out.push('Sites Unesco visités ('+V.length+') :');const g={};V.forEach(r=>(g[r.pays]=g[r.pays]||[]).push(r.nom));Object.entries(g).forEach(([p,l])=>out.push('- '+p+' : '+l.join(', ')));out.push('')}}
+ {const V=of('whs');if(V.length){out.push('Sites Unesco visités ('+new Set(V.map(r=>r.nom)).size+') :');const g={};V.forEach(r=>(g[r.pays]=g[r.pays]||[]).push(r.nom));Object.entries(g).forEach(([p,l])=>out.push('- '+p+' : '+l.join(', ')));out.push('')}}
  {const V=of('peinture');if(V.length){out.push('Peintures vues ('+V.length+') :');const g={};V.forEach(r=>(g[r.pays]=g[r.pays]||[]).push(r.nom+' ('+r.artiste+')'));Object.entries(g).forEach(([p,l])=>out.push('- '+p+' : '+l.join(', ')));out.push('')}}
  {const V=window.POISSONS?.text()||[];if(V.length){out.push('Sorties snorkeling et plongée ('+V.length+') :');V.forEach(t=>out.push('- '+t));out.push('')}}
  const lgAll=rows().filter(r=>MODES.some(m=>m.k===r.type));out.push('Total trajets : '+lgAll.length+' · '+fmt(lgAll.reduce((s,r)=>s+(+r.min||0),0)));return out.join('\n')}
@@ -927,20 +927,22 @@ const enP=p=>(/^(Cambodge|Laos|Vietnam|Kazakhstan|Kirghizistan|Tadjikistan)$/.te
 async function loadUn(){try{const r=await fetch('unesco.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();
  UN.d=j.pays.map(([p,L])=>({p,L:L.map(([n,y,t,l,ref])=>({p,n,y,t,l,ref,id:unId(p,n),k:artNorm([n,l,p].join(' '))}))}));renderUn();if(view==='peintures')openArt()}
  catch(e){const b=$('un-body');if(b&&!UN.d)b.innerHTML='<p class="notice">La liste des sites n\'a pas pu se charger. Vérifie ta connexion, puis rouvre l\'onglet.</p>'}}
+/* Un site partagé entre plusieurs pays se coche dans chacun, mais ne compte qu'une fois dans les totaux. */
+const uniq=L=>[...new Map(L.map(x=>[x.ref,x])).values()];
 function renderUn(){
  if(!UN.d)return;requestAnimationFrame(fitW);
  const seen=new Set(countries().map(unK)),isV=x=>!!state.entries[x.id],D=UN.d.map(c=>({...c,done:seen.has(unK(c.p)),v:c.L.filter(isV)}));
- const tv=D.filter(c=>c.done),T=tv.reduce((a,c)=>a+c.L.length,0),V=D.flatMap(c=>c.v),by=t=>V.filter(x=>x.t===t).length;
+ const tv=D.filter(c=>c.done),TL=uniq(tv.flatMap(c=>c.L)),T=TL.length,V=uniq(D.flatMap(c=>c.v)),by=t=>V.filter(x=>x.t===t).length;
  const best=D.filter(c=>c.v.length).sort((a,b)=>b.v.length-a.v.length)[0];
  // pays où l'on est : dernière frontière passée qui a une liste de sites
  const cur=of('frontiere').map(x=>D.find(c=>unK(c.p)===unK((x.title||'').trim()))).filter(Boolean).pop(),nLeft=cur?cur.L.length-cur.v.length:0;
- const left=Math.max(T-V.filter(x=>seen.has(unK(x.p))).length,0);
+ const vr=new Set(V.map(x=>x.ref)),left=TL.filter(x=>!vr.has(x.ref)).length;
  SUMX('sumUn','Sites Unesco visités',V.length,'sur '+T+' sites dans les '+tv.length+' pays déjà traversés',
   BAR([[by('c'),UNC.c],[by('n'),UNC.n],[by('m'),UNC.m],[left,'rgba(255,255,255,.22)']].filter(x=>x[0]>0).concat(V.length||left?[]:[[1,'rgba(255,255,255,.22)']]))+`<div class="lg">${['c','n','m'].map(t=>`<span><b style="background:${UNC[t]}"></b>${UNT[t]}s ${by(t)}</span>`).join('')}<span><b style="background:#fff"></b>À voir ${left}</span></div>`,
   [[String(D.filter(c=>c.v.length).length),'pays où vous avez vu un site'],[best?best.p:'–',best?'le plus de sites vus ('+best.v.length+')':'pays le plus visité'],[cur?String(nLeft):'–',cur?(nLeft>1?'sites':'site')+' encore à voir '+enP(cur.p):'encore à voir dans le pays']]);
  const chip=(v,label,n,on)=>`<button class="chip" type="button" data-up="${esc(v)}" aria-pressed="${on}">${label}<small>${n}</small></button>`;
  if(UN.pays&&!D.some(c=>c.p===UN.pays))UN.pays='';
- $('un-pays').innerHTML=chip('','Tous',V.length+'/'+D.reduce((a,c)=>a+c.L.length,0),!UN.pays)+D.map(c=>chip(c.p,flag(c.p)+' '+esc(c.p),c.v.length+'/'+c.L.length,UN.pays===c.p)).join('');
+ $('un-pays').innerHTML=chip('','Tous',V.length+'/'+uniq(D.flatMap(c=>c.L)).length,!UN.pays)+D.map(c=>chip(c.p,flag(c.p)+' '+esc(c.p),c.v.length+'/'+c.L.length,UN.pays===c.p)).join('');
  const row=$('un-pays'),on=row.querySelector('[aria-pressed="true"]');if(on&&!UN.q)row.scrollLeft=on.offsetLeft-row.offsetLeft-(row.clientWidth-on.offsetWidth)/2;
  const box=$('un-body'),m=artNorm(UN.q).split(/\s+/).filter(Boolean);
  const site=(x,where)=>`<div class="un-r${isV(x)?' on':''}" role="button" tabindex="0" data-un="${esc(x.id)}" aria-pressed="${isV(x)}"><span class="un-ck">${UN_CK}</span><span><b>${esc(x.n)}</b><small>${where?flag(x.p)+' '+esc(x.p)+' · ':''}${esc(x.l)} · ${x.y}</small></span><span class="un-d"><span class="un-t ${x.t}">${UNT[x.t]}</span><a class="un-w" target="_blank" rel="noopener" href="https://whc.unesco.org/fr/list/${x.ref}/">Fiche ›</a></span></div>`;
@@ -948,10 +950,10 @@ function renderUn(){
   box.innerHTML=A.length?`<div class="art-g"><div class="art-h"><h2>Résultats</h2><span>${pl(A.length,'site')}</span></div><div class="art-list">${A.map(x=>site(x,1)).join('')}</div></div>`:'<p class="empty">Aucun site trouvé.</p>';return}
  if(!UN.pays){
   const miss=countries().filter(c=>!UN.d.some(d=>unK(d.p)===unK(c))&&unK(c)!=='france');
-  const grp=(t,L)=>L.length?`<div class="art-g"><div class="art-h"><h2>${t}</h2><span>${pl(L.reduce((a,c)=>a+c.L.length,0),'site')}</span></div><div class="art-list">${L.map(c=>`<button class="art-r fl" type="button" data-up="${esc(c.p)}"><span class="flag" aria-hidden="true">${flag(c.p)}</span><span><b>${esc(c.p)}</b><small>${c.v.length?pl(c.v.length,'site')+' visité'+(c.v.length>1?'s':''):'Aucun site coché'}</small></span><span class="c${c.v.length&&c.v.length===c.L.length?' full':''}">${c.v.length}/${c.L.length}</span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div></div>`:'';
+  const grp=(t,L)=>L.length?`<div class="art-g"><div class="art-h"><h2>${t}</h2><span>${pl(uniq(L.flatMap(c=>c.L)).length,'site')}</span></div><div class="art-list">${L.map(c=>`<button class="art-r fl" type="button" data-up="${esc(c.p)}"><span class="flag" aria-hidden="true">${flag(c.p)}</span><span><b>${esc(c.p)}</b><small>${c.v.length?pl(c.v.length,'site')+' visité'+(c.v.length>1?'s':''):'Aucun site coché'}</small></span><span class="c${c.v.length&&c.v.length===c.L.length?' full':''}">${c.v.length}/${c.L.length}</span><span class="go" aria-hidden="true">›</span></button>`).join('')}</div></div>`:'';
   box.innerHTML=grp('Pays traversés',D.filter(c=>c.done))+grp('À venir',D.filter(c=>!c.done))+(miss.length?`<p class="small">Pas encore de liste pour : ${miss.map(esc).join(', ')}. Demande-la à Claude.</p>`:'')+`<p class="small">Touche un site pour le cocher. Liste à jour après la session Unesco de juillet 2026.</p>`;return}
  const c=D.find(x=>x.p===UN.pays);
- box.innerHTML=`<div class="art-g"><div class="art-h"><h2>${flag(c.p)} ${esc(c.p)}${c.done?'':' <span class="small">· à venir</span>'}</h2><span>${c.v.length} / ${pl(c.L.length,'site')}</span></div><div class="art-list">${c.L.map(x=>site(x)).join('')}</div></div><p class="small">Touche un site pour le cocher ou le décocher. Les sites partagés entre plusieurs pays (routes de la soie, forêts de hêtres…) se cochent dans chaque pays.</p>`;
+ box.innerHTML=`<div class="art-g"><div class="art-h"><h2>${flag(c.p)} ${esc(c.p)}${c.done?'':' <span class="small">· à venir</span>'}</h2><span>${c.v.length} / ${pl(c.L.length,'site')}</span></div><div class="art-list">${c.L.map(x=>site(x)).join('')}</div></div><p class="small">Touche un site pour le cocher ou le décocher. Les sites partagés entre plusieurs pays (routes de la soie, forêts de hêtres…) se cochent dans chaque pays, mais ne comptent qu'une fois dans le total.</p>`;
 }
 $('un-pays').addEventListener('click',e=>{const b=e.target.closest('[data-up]');if(b){UN.pays=b.dataset.up;renderUn()}});
 {let tm;$('un-q').addEventListener('input',e=>{UN.q=e.target.value;clearTimeout(tm);tm=setTimeout(renderUn,150)})}

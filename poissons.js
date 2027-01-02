@@ -164,9 +164,9 @@ const row=(s,end,at)=>`<div class="po-r" role="button" tabindex="0" ${at}>${img(
 const ed=document.createElement('div');ed.className='po-ed';ed.id='po-ed';document.body.appendChild(ed);
 const keep=()=>D?ls.set('carnet-sortie',D):localStorage.removeItem('carnet-sortie');
 const seg=(k,o)=>`<div class="po-seg">${Object.entries(o).map(([v,l])=>`<button type="button" data-set="${k}:${v}" class="${D[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
-function open(d){D=d;grp='Tous';q='';
+function open(d){D=d;grp='Tous';q='';const pls=d.old?[]:[...new Set(outs().map(o=>o.lieu).filter(Boolean))].slice(0,5);
  ed.innerHTML=`<div class="po-w"><div class="po-h"><button type="button" data-po="close">Annuler</button>${d.old?'<button type="button" data-po="del">Supprimer</button>':''}</div><h1>${d.old?'Modifier la sortie':'Nouvelle sortie'}</h1>
- <div id="po-m"></div><label>Lieu<input id="po-lieu" autocomplete="off" placeholder="Île, plage ou site" value="${esc(d.lieu)}"></label>
+ <div id="po-m"></div><label>Lieu<input id="po-lieu" autocomplete="off" placeholder="Île, plage ou site" value="${esc(d.lieu)}"></label>${pls.length?`<div><p class="small" style="margin:0 0 4px">Reprendre un lieu déjà saisi</p><div class="chips">${pls.map(p=>`<button type="button" class="chip" data-place="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`:''}
  <label>Date<input id="po-date" type="date" value="${esc(d.date)}"></label><label>Note (facultatif)<input id="po-note" autocomplete="off" placeholder="Visibilité, profondeur, moment fort" value="${esc(d.note)}"></label>
  <h2>Espèces vues</h2><div class="po-sel" id="po-sel"></div><div class="po-find"><div class="art-q" style="margin:0 0 8px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="po-q" type="search" placeholder="Nom, couleur, rayures…" aria-label="Chercher une espèce" autocomplete="off" autocorrect="off" spellcheck="false"></div><div class="chips" id="po-g"></div></div><div id="po-list"></div></div>
  <div class="po-bar"><button type="button" class="pri" data-po="save" id="po-save"></button></div>`;
@@ -181,7 +181,7 @@ function list(){const w=norm(q).split(/\s+/).filter(Boolean),m=seenMap(),L=all()
 function flip(i){D.sp=D.sp.includes(i)?D.sp.filter(x=>x!==i):[...D.sp,i];ed.querySelectorAll('[data-tog]').forEach(b=>{if(b.dataset.tog===i)b.setAttribute('aria-pressed',D.sp.includes(i))});sel();keep()}
 ed.addEventListener('input',e=>{const k={'po-lieu':'lieu','po-date':'date','po-note':'note'}[e.target.id];if(k){D[k]=e.target.value;keep()}if(e.target.id==='po-q'){q=e.target.value;list()}});
 ed.addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('button,[data-tog]');if(!b||!D)return;const d=b.dataset;
- if(d.tog)return flip(d.tog);if(d.off)return flip(d.off);
+ if(d.tog)return flip(d.tog);if(d.off)return flip(d.off);if(d.place){$('po-lieu').value=D.lieu=d.place;return keep()}
  if(d.set){const[k,v]=d.set.split(':');D[k]=v;segs();return keep()}
  if(d.g){grp=d.g;q='';$('po-q').value='';groups();return list()}
  if(d.po==='close')return shut();

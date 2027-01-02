@@ -81,6 +81,9 @@ nudi|Nudibranche|Nudibranchia|Tortues et autres|Petite limace très colorée, pa
 `;
 const CAT=RAW.trim().split('\n').map(l=>l.split('|')).filter(a=>a[2]).map(a=>({id:a[0],nom:a[1],sci:a[2],g:a[3],signe:a[4],sh:a[5],c:a[6],t:a[7],p:a[8]||''}));
 const GR=[...new Set(CAT.map(s=>s.g))],MINE='Ajoutés par nous';
+/* Fiches DORIS (FFESSM, en français) : numéro de référence, lien permanent https://doris.ffessm.fr/ref/specie/<n°>.
+   Espèce sans fiche DORIS rédigée : fiche iNaturalist. */
+const DORIS=Object.fromEntries('clark 1931,skunk 2200,serg 2109,chrom 2372,domino 2208,aruan 1111,raton 1034,auriga 1041,vagab 1045,pince 2209,coche 2213,idole 2225,emper 768,royal 2283,poudre 2199,ligne 2176,bagn 1110,nason 2802,licor 2467,labre 2269,napo 975,oisea 3413,bosse 2258,titan 1334,clown 1335,ondul 1336,picas 2223,niger 2276,coffr 2245,porc 2379,ballo 1481,canth 402,rouge 2434,paon 2400,anthi 2221,kasmi 2216,gater 1307,ecure 1820,rouge2 3153,barra 2330,plata 833,rasca 835,pierr 564,javan 1564,leopa 1567,tromp 2201,flute 2450,point 2204,recif 1258,leop 950,balei 836,pasti 1000,aigle 4771,manta 786,verte 746,imbri 504'.split(',').map(x=>x.split(' ')));
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 /* ---------- dessins (tête à gauche) ---------- */
 const E=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
@@ -155,14 +158,15 @@ function render(){const L=outs(),m=seenMap(),by=look(),S=L.filter(o=>o.mode!=='P
  (mode==='sorties'?(L.map(o=>{const sp=o.sp||[],nw=sp.filter(i=>m.get(i)[0].id===o.id).length;return `<button type="button" class="po-o" data-pout="${esc(o.id)}"><b>${esc(o.lieu||'Sans lieu')}</b><small>${ML[o.mode]||ML.S} · ${esc(fd(o.date))} · ${WL[o.who]||''}</small><span class="po-n">${pl(sp.length,'espèce')}${nw?' · '+nw+(nw>1?' nouvelles':' nouvelle'):''}</span>${sp.length?`<span class="po-s">${sp.slice(0,12).map(i=>img(by(i))).join('')}</span>`:''}</button>`}).join('')||'<div class="empty">Crée une sortie, puis coche ce que vous avez vu.</div>'):
   ([...m].sort((a,b)=>b[1].length-a[1].length||by(a[0]).nom.localeCompare(by(b[0]).nom,'fr')).map(([i,l])=>row(by(i),`<em>${l.length}×</em>`,`data-psp="${esc(i)}"`)).join('')||'<div class="empty">Aucune espèce cochée pour l\'instant.</div>'))}
 const esc2=s=>s; /* SUMX échappe déjà la valeur */
-const row=(s,end,at)=>`<div class="po-r" role="button" tabindex="0" ${at}>${img(s)}<span><b>${esc(s.nom)}</b><small>${esc(s.signe)}</small></span>${end}</div>`;
+const fiche=s=>DORIS[s.id]?'https://doris.ffessm.fr/ref/specie/'+DORIS[s.id]:!s.sci?'':PH[s.id]?.n?'https://www.inaturalist.org/taxa/'+(+PH[s.id].n)+'?locale=fr':'https://www.inaturalist.org/search?q='+encodeURIComponent(sciQ(s));
+const row=(s,end,at)=>`<div class="po-r" role="button" tabindex="0" ${at}>${img(s)}<span><b>${esc(s.nom)}</b><small>${esc(s.signe)}</small></span><span class="po-e">${end}${fiche(s)?`<a class="po-f" target="_blank" rel="noopener" href="${esc(fiche(s))}" aria-label="Fiche : ${esc(s.nom)}">Fiche ›</a>`:''}</span></div>`;
 /* ---------- saisie d'une sortie (plein écran) ---------- */
 const ed=document.createElement('div');ed.className='po-ed';ed.id='po-ed';document.body.appendChild(ed);
 const keep=()=>D?ls.set('carnet-sortie',D):localStorage.removeItem('carnet-sortie');
 const seg=(k,o)=>`<div class="po-seg">${Object.entries(o).map(([v,l])=>`<button type="button" data-set="${k}:${v}" class="${D[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
-function open(d){D=d;grp='Tous';q='';const pls=[...new Set(outs().map(o=>o.lieu).filter(Boolean))].slice(0,5);
+function open(d){D=d;grp='Tous';q='';
  ed.innerHTML=`<div class="po-w"><div class="po-h"><button type="button" data-po="close">Annuler</button>${d.old?'<button type="button" data-po="del">Supprimer</button>':''}</div><h1>${d.old?'Modifier la sortie':'Nouvelle sortie'}</h1>
- <div id="po-m"></div><label>Lieu<input id="po-lieu" autocomplete="off" placeholder="Île, plage ou site" value="${esc(d.lieu)}"></label>${pls.length?`<div class="chips">${pls.map(p=>`<button type="button" class="chip" data-place="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}
+ <div id="po-m"></div><label>Lieu<input id="po-lieu" autocomplete="off" placeholder="Île, plage ou site" value="${esc(d.lieu)}"></label>
  <label>Date<input id="po-date" type="date" value="${esc(d.date)}"></label><label>Note (facultatif)<input id="po-note" autocomplete="off" placeholder="Visibilité, profondeur, moment fort" value="${esc(d.note)}"></label>
  <h2>Espèces vues</h2><div class="po-sel" id="po-sel"></div><div class="po-find"><div class="art-q" style="margin:0 0 8px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="po-q" type="search" placeholder="Nom, couleur, rayures…" aria-label="Chercher une espèce" autocomplete="off" autocorrect="off" spellcheck="false"></div><div class="chips" id="po-g"></div></div><div id="po-list"></div></div>
  <div class="po-bar"><button type="button" class="pri" data-po="save" id="po-save"></button></div>`;
@@ -176,8 +180,8 @@ function list(){const w=norm(q).split(/\s+/).filter(Boolean),m=seenMap(),L=all()
  $('po-list').innerHTML=L.map(s=>row(s,'<span class="un-ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>',`data-tog="${esc(s.id)}" aria-pressed="${D.sp.includes(s.id)}"`)).join('')+(q.trim()?`<button type="button" class="po-add" data-po="add">Ajouter « ${esc(q.trim())} »</button>`:'<p class="small" style="padding:14px 0">Pas dans la liste ? Tape son nom ou une description dans la recherche pour l\'ajouter.</p>')}
 function flip(i){D.sp=D.sp.includes(i)?D.sp.filter(x=>x!==i):[...D.sp,i];ed.querySelectorAll('[data-tog]').forEach(b=>{if(b.dataset.tog===i)b.setAttribute('aria-pressed',D.sp.includes(i))});sel();keep()}
 ed.addEventListener('input',e=>{const k={'po-lieu':'lieu','po-date':'date','po-note':'note'}[e.target.id];if(k){D[k]=e.target.value;keep()}if(e.target.id==='po-q'){q=e.target.value;list()}});
-ed.addEventListener('click',e=>{const b=e.target.closest('button,[data-tog]');if(!b||!D)return;const d=b.dataset;
- if(d.tog)return flip(d.tog);if(d.off)return flip(d.off);if(d.place){$('po-lieu').value=D.lieu=d.place;return keep()}
+ed.addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('button,[data-tog]');if(!b||!D)return;const d=b.dataset;
+ if(d.tog)return flip(d.tog);if(d.off)return flip(d.off);
  if(d.set){const[k,v]=d.set.split(':');D[k]=v;segs();return keep()}
  if(d.g){grp=d.g;q='';$('po-q').value='';groups();return list()}
  if(d.po==='close')return shut();
@@ -188,9 +192,9 @@ ed.addEventListener('click',e=>{const b=e.target.closest('button,[data-tog]');if
 /* ---------- fiche d'une espèce ---------- */
 function info(i){const s=look()(i),p=PH[i]||{},l=(seenMap().get(i)||[]).slice().reverse(),dl=$('dlg');
  dl.innerHTML=`<h2>${esc(s.nom)}</h2><div class="po-big">${pic(s)}${p.u&&OKP.test(p.u)?`<img src="${esc(sz(p.u,'medium'))}" alt="Photo : ${esc(s.nom)}">`:''}</div>${p.u?`<p class="small">Photo : ${esc(p.a)}, iNaturalist</p>`:''}${s.sci?`<p class="small"><i>${esc(s.sci)}</i></p>`:''}${s.signe?`<p style="margin:0">${esc(s.signe)}</p>${p.u?`<div class="po-sk">${pic(s)}<span class="small">Dessin simplifié, pour retenir le signe</span></div>`:''}`:''}
- <p class="notice"><b>Vu ${l.length} fois</b><br>${l.map(o=>esc(o.lieu||'Sans lieu')+', '+esc(fd(o.date))).join('<br>')}</p>${s.sci?`<div class="art-go" style="grid-template-columns:1fr"><a target="_blank" rel="noopener" href="${p.n?'https://www.inaturalist.org/taxa/'+(+p.n):'https://www.google.com/search?udm=2&q='+encodeURIComponent(sciQ(s))}">Plus de photos</a></div>`:''}<div class="row"><button type="button" class="cancel">Fermer</button></div>`;
+ <p class="notice"><b>Vu ${l.length} fois</b><br>${l.map(o=>esc(o.lieu||'Sans lieu')+', '+esc(fd(o.date))).join('<br>')}</p>${s.sci?`<div class="art-go" style="grid-template-columns:${DORIS[i]&&p.n?'1fr 1fr':'1fr'}"><a target="_blank" rel="noopener" href="${esc(fiche(s))}">${DORIS[i]?'Fiche DORIS':'Fiche iNaturalist'}</a>${DORIS[i]&&p.n?`<a target="_blank" rel="noopener" href="https://www.inaturalist.org/taxa/${+p.n}?locale=fr">Plus de photos</a>`:''}</div>`:''}<div class="row"><button type="button" class="cancel">Fermer</button></div>`;
  dl.dataset.mode='poisson';dl.classList.remove('one');$('over').classList.add('show')}
-$('po-body').addEventListener('click',e=>{const b=e.target.closest('button,[data-psp]');if(!b)return;const d=b.dataset;
+$('po-body').addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('button,[data-psp]');if(!b)return;const d=b.dataset;
  if(d.pm){mode=d.pm;return render()}if(d.psp)return info(d.psp);
  if(d.po==='new')return open({id:'sortie-'+A.uid(),old:false,mode:outs()[0]?.mode||'S',lieu:'',date:today(),who:ls.get('carnet-sortie-who',A.me()||'both'),note:'',sp:[],neufs:[],cree:Date.now()});
  if(d.pout){const o=outs().find(x=>x.id===d.pout);if(o)open({id:o.id,old:true,mode:o.mode||'S',lieu:o.lieu||'',date:o.date||'',who:o.who||'both',note:o.note||'',sp:[...(o.sp||[])],neufs:[],cree:o.cree||Date.now()})}});

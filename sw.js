@@ -1,10 +1,13 @@
-const VERSION='90';
+const VERSION='91';
 const CACHE='carnet-v'+VERSION;
-const SHELL=['./','./index.html','./peintures.json','./unesco.json','./monde.json','./villes.json','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
+const SHELL=['./','./index.html','./poissons.js','./peintures.json','./unesco.json','./monde.json','./villes.json','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>r.ok&&c.put(u,r)).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('carnet-v')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
+  // photos d'espèces (iNaturalist) : gardées sur le téléphone pour le hors ligne, d'une version à l'autre
+  if(e.request.method==='GET'&&e.request.destination==='image'&&/^(inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org)$/.test(u.hostname)){
+    e.respondWith(caches.open('stats-poissons').then(async c=>{const hit=await c.match(e.request.url);if(hit)return hit;const r=await fetch(e.request);if(r.ok||r.type==='opaque')c.put(e.request.url,r.clone()).catch(()=>{});return r}));return}
   if(e.request.method!=='GET'||u.origin!==location.origin)return; // la synchro GitHub passe toujours par le réseau
   const page=e.request.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('.html');
   e.respondWith(caches.open(CACHE).then(async c=>{

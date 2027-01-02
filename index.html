@@ -306,7 +306,7 @@ let state=ls.get('carnet-state',null)||JSON.parse($('seed').textContent);
 let cfg=ls.get('carnet-cfg',{repo:'RobinMacFly/voyage-stats-donnees',token:''});
 if(cfg.repo==='RobinMacFly/carnet-de-route-donnees'){cfg.repo='RobinMacFly/voyage-stats-donnees';ls.set('carnet-cfg',cfg)} /* dépôt renommé le 15 déc. 2026 */
 let pending=ls.get('carnet-pending',0),lastSync=ls.get('carnet-last',0),syncState='idle',syncErr='';
-const APPV='94 (2 janv.)';
+const APPV='95 (2 janv.)';
 const VIEWS=['transport','frontieres','budget','livres','tops','notes','peintures','unesco','poissons'];
 let tab=ls.get('carnet-tab','all'),view='transport',edit=null,syncing=false,again=false;
 if(tab!=='all'&&!MODES.some(m=>m.k===tab))tab='all';
@@ -611,7 +611,7 @@ let needRender=false,updateReady=false;
 const fkey=(f,el)=>((f.closest('[id]')||{}).id||'')+'|'+(f.dataset.k||'')+'|'+el.name;
 const fforms=()=>[...document.querySelectorAll('form')].filter(f=>f.id!=='dlg');
 function typing(){const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select'))}
-function dirty(){if(document.getElementById('over')?.classList.contains('show')||window.POISSONS?.open())return true;
+function dirty(){if(document.getElementById('over')?.classList.contains('show'))return true; /* une sortie en cours de saisie est gardée et rouverte par poissons.js */
  return fforms().some(f=>[...f.elements].some(el=>el.name&&(el.type==='checkbox'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.value!==el.defaultValue)))}
 function snapForms(){const s={};fforms().forEach(f=>[...f.elements].forEach(el=>{if(!el.name)return;
  if(el.type==='checkbox'){if(el.checked!==el.defaultChecked)s[fkey(f,el)]={c:el.checked}}
@@ -1108,6 +1108,6 @@ const villesUp=()=>loadVilles().then(()=>{softRender();fixSp()}).catch(()=>{});v
 window.STATS={esc,put,del,of,ls,pl,BAR,SUMX,WHO,uid,me:()=>me,view:()=>view,fit:()=>requestAnimationFrame(fitW)}; /* pour poissons.js */
 }
 </script>
-<script src="poissons.js"></script>
+<script src="poissons.js?v=95"></script>
 </body>
 </html>

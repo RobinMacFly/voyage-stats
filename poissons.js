@@ -180,7 +180,9 @@ function list(){const w=norm(q).split(/\s+/).filter(Boolean),m=seenMap(),L=all()
  $('po-list').innerHTML=L.map(s=>row(s,'<span class="un-ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>',`data-tog="${esc(s.id)}" aria-pressed="${D.sp.includes(s.id)}"`)).join('')+(q.trim()?`<button type="button" class="po-add" data-po="add">Ajouter « ${esc(q.trim())} »</button>`:'<p class="small" style="padding:14px 0">Pas dans la liste ? Tape son nom ou une description dans la recherche pour l\'ajouter.</p>')}
 function flip(i){D.sp=D.sp.includes(i)?D.sp.filter(x=>x!==i):[...D.sp,i];ed.querySelectorAll('[data-tog]').forEach(b=>{if(b.dataset.tog===i)b.setAttribute('aria-pressed',D.sp.includes(i))});sel();keep()}
 ed.addEventListener('input',e=>{const k={'po-lieu':'lieu','po-date':'date','po-note':'note'}[e.target.id];if(k){D[k]=e.target.value;keep()}if(e.target.id==='po-q'){q=e.target.value;list()}});
-ed.addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('button,[data-tog]');if(!b||!D)return;const d=b.dataset;
+ed.addEventListener('click',e=>{if(e.target.closest('a'))return;
+ const ph=e.target.closest('[data-tog] .po-i');if(ph&&D){document.activeElement?.blur?.();return info(ph.closest('[data-tog]').dataset.tog)} // la photo ouvre la fiche, le reste de la ligne coche
+ const b=e.target.closest('button,[data-tog]');if(!b||!D)return;const d=b.dataset;
  if(d.tog)return flip(d.tog);if(d.off)return flip(d.off);if(d.place){$('po-lieu').value=D.lieu=d.place;return keep()}
  if(d.set){const[k,v]=d.set.split(':');D[k]=v;segs();return keep()}
  if(d.g){grp=d.g;q='';$('po-q').value='';groups();return list()}
@@ -192,7 +194,7 @@ ed.addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target
 /* ---------- fiche d'une espèce ---------- */
 function info(i){const s=look()(i),p=PH[i]||{},l=(seenMap().get(i)||[]).slice().reverse(),dl=$('dlg');
  dl.innerHTML=`<h2>${esc(s.nom)}</h2><div class="po-big">${pic(s)}${p.u&&OKP.test(p.u)?`<img src="${esc(sz(p.u,'medium'))}" alt="Photo : ${esc(s.nom)}">`:''}</div>${p.u?`<p class="small">Photo : ${esc(p.a)}, iNaturalist</p>`:''}${s.sci?`<p class="small"><i>${esc(s.sci)}</i></p>`:''}${s.signe?`<p style="margin:0">${esc(s.signe)}</p>${p.u?`<div class="po-sk">${pic(s)}<span class="small">Dessin simplifié, pour retenir le signe</span></div>`:''}`:''}
- <p class="notice"><b>Vu ${l.length} fois</b><br>${l.map(o=>esc(o.lieu||'Sans lieu')+', '+esc(fd(o.date))).join('<br>')}</p>${s.sci?`<div class="art-go" style="grid-template-columns:${DORIS[i]&&p.n?'1fr 1fr':'1fr'}"><a target="_blank" rel="noopener" href="${esc(fiche(s))}">${DORIS[i]?'Fiche DORIS':'Fiche iNaturalist'}</a>${DORIS[i]&&p.n?`<a target="_blank" rel="noopener" href="https://www.inaturalist.org/taxa/${+p.n}?locale=fr">Plus de photos</a>`:''}</div>`:''}<div class="row"><button type="button" class="cancel">Fermer</button></div>`;
+ <p class="notice"><b>${l.length?'Vu '+l.length+' fois':'Pas encore noté'}</b>${l.length?'<br>':''}${l.map(o=>esc(o.lieu||'Sans lieu')+', '+esc(fd(o.date))).join('<br>')}</p>${s.sci?`<div class="art-go" style="grid-template-columns:${DORIS[i]&&p.n?'1fr 1fr':'1fr'}"><a target="_blank" rel="noopener" href="${esc(fiche(s))}">${DORIS[i]?'Fiche DORIS':'Fiche iNaturalist'}</a>${DORIS[i]&&p.n?`<a target="_blank" rel="noopener" href="https://www.inaturalist.org/taxa/${+p.n}?locale=fr">Plus de photos</a>`:''}</div>`:''}<div class="row"><button type="button" class="cancel">Fermer</button></div>`;
  dl.dataset.mode='poisson';dl.classList.remove('one');$('over').classList.add('show')}
 $('po-body').addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('button,[data-psp]');if(!b)return;const d=b.dataset;
  if(d.pm){mode=d.pm;return render()}if(d.psp)return info(d.psp);
